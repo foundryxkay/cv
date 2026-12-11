@@ -40,8 +40,8 @@
     <p class="tagline">Technopreneur. Dreamer. Doer.</p>
     <blockquote>“I'm at my best connecting dots to craft innovative solutions that drive business growth and solve real-world problems.”</blockquote>
     <div class="cta">
-      <a class="btn" href="#experience">See my journey</a>
-      <a class="btn btn-ghost" href="#contact">Let's talk</a>
+      <button class="btn btn-play" id="playIntro" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let me do the intro.</button>
+      <a class="btn btn-ghost" href="#experience">See my journey</a>
     </div>
   </div>
   <div class="hero-img reveal">
@@ -230,6 +230,82 @@
   </div>
 </section>
 </main>
+
+<!-- INTRO: full-screen animated introduction with voiceover. Each scene's data-say is spoken and captioned. -->
+<dialog id="intro" class="intro" aria-label="Kay's introduction">
+  <div class="stage">
+    <section class="scene s-hi" data-say="Hi, I'm Kay Choon Yip. Let me do the intro.">
+      <img class="bg" src="assets/img/forward-thinking.webp" alt="" loading="lazy">
+      <img class="a pop" src="assets/img/portrait.webp" width="900" height="1330" alt="">
+      <div><p class="a big" style="--d:.4s">Hi, I'm Kay.</p><p class="a sub" style="--d:1s">Kay Choon Yip</p></div>
+    </section>
+    <section class="scene" data-say="I'm a technopreneur, a dreamer, and a doer. Fueled by challenges, and inspired by possibilities.">
+      <img class="bg" src="assets/img/hello-kay.webp" alt="" loading="lazy">
+      <p class="a big" style="--d:.3s">Technopreneur.</p>
+      <p class="a big" style="--d:1.6s">Dreamer.</p>
+      <p class="a big hl" style="--d:2.6s">Doer.</p>
+      <p class="a sub" style="--d:3.6s">Fueled by challenges, inspired by possibilities.</p>
+    </section>
+    <section class="scene" data-say="For nearly two decades, I've been integrating technology with strategic business insights, turning I.T. chaos into streamlined digital awesomeness.">
+      <img class="bg" src="assets/img/proptech-panel.webp" alt="" loading="lazy">
+      <p class="a huge pop">18+</p>
+      <p class="a sub" style="--d:.8s">years integrating technology with strategic business insights</p>
+      <p class="a tag" style="--d:5s">IT chaos → streamlined digital awesomeness</p>
+    </section>
+    <section class="scene" data-say="I started as a system admin and engineer, at companies like Intel and IHS Markit. Then I led technology and innovation at Aspen Group, IJM Corporation, and Signature International.">
+      <img class="bg" src="assets/img/tech-milestones.webp" alt="" loading="lazy">
+      <p class="a sub">The journey</p>
+      <ol class="path">
+        <li class="a" style="--d:.4s"><b>2008</b>Echo Broadband</li>
+        <li class="a" style="--d:1s"><b>2009</b>Ricoh</li>
+        <li class="a" style="--d:1.8s"><b>2010</b>Intel</li>
+        <li class="a" style="--d:2.6s"><b>2013</b>IHS Markit</li>
+        <li class="a" style="--d:5.2s"><b>2017</b>Aspen Group</li>
+        <li class="a" style="--d:6.6s"><b>2021</b>IJM Corporation</li>
+        <li class="a" style="--d:8s"><b>2023</b>Signature International</li>
+        <li class="a hl" style="--d:9.6s"><b>2025</b>Foundryx</li>
+      </ol>
+    </section>
+    <section class="scene" data-say="Today, as founder and CEO of Foundryx, I help companies adopt A.I. For Sorento, we onboarded more than 750 users in two and a half months, cutting three and a half hours of work down to ten seconds.">
+      <img class="bg" src="assets/img/launch-ceremony.webp" alt="" loading="lazy">
+      <p class="a sub">Founder &amp; CEO, Foundryx</p>
+      <div class="duo">
+        <div class="a pop" style="--d:4s"><p class="huge">750+</p><p>users onboarded to AI in 2.5 months</p></div>
+        <div class="a pop" style="--d:8.5s"><p class="huge">3.5h → 10s</p><p>per task, over 1200× faster</p></div>
+      </div>
+    </section>
+    <section class="scene" data-say="I'm a problem solver who listens deeply, seeks to understand before being understood, and never stops learning.">
+      <img class="bg" src="assets/img/property-awards.webp" alt="" loading="lazy">
+      <ul class="vals">
+        <li class="a pop" style="--d:.3s">Problem Solver</li>
+        <li class="a pop" style="--d:1.3s">Observant &amp; Analytical</li>
+        <li class="a pop" style="--d:2.6s">Empathetic</li>
+        <li class="a pop" style="--d:3.6s">Interdependent</li>
+        <li class="a pop" style="--d:4.6s">Open Minded</li>
+        <li class="a pop" style="--d:5.4s">Insightful</li>
+      </ul>
+    </section>
+    <section class="scene" data-say="These values aren't just who I am. They guide how I lead. Let's connect the dots together.">
+      <img class="bg" src="assets/img/work-redefined.webp" alt="" loading="lazy">
+      <p class="a sub">“These values aren't just who I am, they guide how I lead.”</p>
+      <p class="a big" style="--d:3.4s">Let's connect the dots together.</p>
+      <div class="a cta" style="--d:4.4s">
+        <button class="btn" type="button" data-goto="#contact">Get in touch</button>
+        <button class="btn btn-ghost" type="button" data-goto="#experience">Explore my journey</button>
+        <button class="btn btn-ghost" type="button" id="iReplay">Replay</button>
+      </div>
+    </section>
+  </div>
+  <div class="ctrl">
+    <div class="bars" aria-hidden="true"></div>
+    <p class="cap"></p>
+    <div class="ibtns">
+      <button type="button" id="iPause" aria-label="Pause"></button>
+      <button type="button" id="iMute" aria-label="Mute voiceover" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+      <button type="button" id="iClose" aria-label="Close introduction"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button>
+    </div>
+  </div>
+</dialog>
 
 <footer>© <span id="year">2026</span> Kay Choon Yip</footer>
 <script src="assets/script.js"></script>

@@ -74,3 +74,90 @@ box.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') show(cur + 1);
   if (e.key === 'ArrowLeft') show(cur - 1);
 });
+
+// Intro player: plays each .scene in turn, speaks its data-say with the browser's voice, captions it.
+// A scene moves on when the voice finishes; a timer from the word count is the fallback when muted or when speech never reports its end.
+{
+  const intro = document.getElementById('intro');
+  const scenes = [...intro.querySelectorAll('.scene')];
+  const cap = intro.querySelector('.cap');
+  const bars = intro.querySelector('.bars');
+  const pauseBtn = document.getElementById('iPause');
+  const muteBtn = document.getElementById('iMute');
+  const synth = window.speechSynthesis;
+  const icons = {
+    pause: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+    play: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'
+  };
+  let at = 0, left = 0, spent = 0, est = 1, run = 0, paused = false, muted = !synth, timer = null;
+  bars.innerHTML = scenes.map(() => '<i><b></b></i>').join('');
+  const fills = [...bars.querySelectorAll('b')];
+  if (!synth) muteBtn.hidden = true;
+
+  const voice = () => {
+    const en = synth.getVoices().filter(v => /^en/i.test(v.lang));
+    return en.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || en.find(v => /google/i.test(v.name)) || en[0] || null;
+  };
+  const speak = text => {
+    const id = run, u = new SpeechSynthesisUtterance(text);
+    u.voice = voice();
+    u.onend = () => { if (id === run) left = Math.min(left, 700); }; // stale utterances (cancelled) are ignored
+    synth.speak(u);
+  };
+  const go = n => {
+    at = n; run++; spent = 0; paused = false;
+    pauseBtn.innerHTML = icons.pause; pauseBtn.setAttribute('aria-label', 'Pause');
+    if (synth) synth.cancel();
+    scenes.forEach((s, k) => s.classList.toggle('on', k === n));
+    fills.forEach((f, k) => f.style.width = k < n ? '100%' : '0');
+    const say = scenes[n].dataset.say;
+    cap.textContent = say;
+    est = say.split(/\s+/).length / 2.6 * 1000;
+    left = muted ? est + 900 : est * 2 + 3000;
+    if (!muted) speak(say);
+  };
+  const tick = () => {
+    if (paused) return;
+    spent += 100; left -= 100;
+    fills[at].style.width = Math.min(spent / est, 1) * 100 + '%';
+    if (left > 0) return;
+    if (at < scenes.length - 1) go(at + 1);
+    else { fills[at].style.width = '100%'; clearInterval(timer); timer = null; }
+  };
+  const start = () => { go(0); clearInterval(timer); timer = setInterval(tick, 100); };
+
+  document.getElementById('playIntro').addEventListener('click', () => {
+    scrollTo(0, 0);
+    document.documentElement.classList.add('lock');
+    intro.showModal();
+    start();
+    pauseBtn.focus();
+  });
+  intro.addEventListener('close', () => {
+    clearInterval(timer); timer = null; run++;
+    if (synth) synth.cancel();
+    scenes.forEach(s => s.classList.remove('on'));
+    document.documentElement.classList.remove('lock');
+  });
+  document.getElementById('iClose').addEventListener('click', () => intro.close());
+  intro.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); intro.close(); } }); // Chrome may skip its own Esc-close after long inactivity
+  document.getElementById('iReplay').addEventListener('click', start);
+  pauseBtn.addEventListener('click', () => {
+    if (!timer) return start(); // finished: play again
+    if (paused) return go(at); // resume replays the current scene: pause/resume in speech engines is unreliable
+    paused = true; run++;
+    if (synth) synth.cancel();
+    pauseBtn.innerHTML = icons.play; pauseBtn.setAttribute('aria-label', 'Resume');
+  });
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.setAttribute('aria-pressed', muted);
+    muteBtn.setAttribute('aria-label', muted ? 'Unmute voiceover' : 'Mute voiceover');
+    if (muted) { run++; synth.cancel(); left = Math.max(est - spent, 0) + 900; }
+    else if (timer) go(at);
+  });
+  intro.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
+    intro.close();
+    document.querySelector(b.dataset.goto).scrollIntoView();
+  }));
+}

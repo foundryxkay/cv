@@ -155,7 +155,7 @@ details[open] summary::after { rotate: 45deg; }
 
 dialog { border: 0; padding: 0; background: transparent; max-width: min(1100px, 94vw); color: var(--text); }
 dialog::backdrop { background: rgba(3, 6, 12, .9); backdrop-filter: blur(4px); }
-dialog img { max-height: 78vh; width: auto; margin: 0 auto; border-radius: 12px; }
+#lightbox img { max-height: 78vh; width: auto; margin: 0 auto; border-radius: 12px; }
 .caption { text-align: center; color: var(--muted); margin: 12px 0; }
 .lb-nav { display: flex; justify-content: center; gap: 12px; }
 .lb-nav button { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface-2);
@@ -173,6 +173,62 @@ dialog img { max-height: 78vh; width: auto; margin: 0 auto; border-radius: 12px;
 @media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; } }
 
 footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px solid var(--border); font-size: .9rem; }
+
+/* Intro player */
+.btn-play { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; }
+html.lock { overflow: hidden; }
+dialog.intro { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bg); color: var(--text); overflow: hidden; }
+dialog.intro[open] { display: flex; flex-direction: column; }
+dialog.intro::backdrop { background: var(--bg); }
+.stage { position: relative; flex: 1; }
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 24px clamp(16px, 5vw, 64px); text-align: center; opacity: 0; visibility: hidden; transition: opacity .7s, visibility .7s; overflow: hidden; isolation: isolate; }
+.scene.on { opacity: 1; visibility: visible; }
+.scene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(7,11,20,.82), rgba(7,11,20,.95)); }
+.scene .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.scene.on .bg { animation: kb 16s linear both; }
+@keyframes kb { from { transform: scale(1.04); } to { transform: scale(1.16); } }
+.scene p { margin: 0; }
+.intro .big { font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.08; }
+.intro .huge { font-size: clamp(2.6rem, 9vw, 6rem); font-weight: 800; line-height: 1; color: var(--accent-2); font-variant-numeric: tabular-nums; }
+.intro .sub { font-size: clamp(1.05rem, 2.2vw, 1.4rem); color: var(--muted); max-width: 40ch; }
+.intro .hl { color: var(--accent-2); }
+.intro .tag { margin-top: 12px; padding: 10px 18px; border: 1px solid var(--accent); border-radius: 999px; font-weight: 600; }
+.s-hi { flex-direction: row; gap: clamp(16px, 4vw, 48px); }
+.s-hi img.pop { width: clamp(150px, 26vw, 320px); filter: drop-shadow(0 0 40px rgba(79,157,255,.45)); }
+.s-hi div { text-align: left; }
+@media (max-width: 600px) { .s-hi { flex-direction: column; } .s-hi div { text-align: center; } }
+.path { list-style: none; padding: 0; margin: 16px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; width: min(100%, 900px); }
+.path li { padding: 14px 10px; border: 1px solid var(--border); border-radius: 12px; background: rgba(15,22,38,.85); font-weight: 600; font-size: .95rem; }
+.path li.hl { border-color: var(--accent); }
+.path b { display: block; color: var(--accent-2); font-size: 1.2rem; }
+@media (max-width: 600px) { .path { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .path li { padding: 8px; } }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: min(100%, 860px); margin-top: 12px; }
+.duo > div { padding: 24px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: rgba(15,22,38,.85); }
+.duo p:last-child { color: var(--muted); margin-top: 8px; }
+.duo .huge { font-size: clamp(2rem, 6vw, 3.8rem); }
+@media (max-width: 600px) { .duo { grid-template-columns: 1fr; } }
+.vals { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; max-width: 760px; }
+.vals li { padding: 14px 22px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(15,22,38,.85); font-size: clamp(1rem, 2.4vw, 1.35rem); font-weight: 700; }
+.intro .cta { justify-content: center; margin-top: 16px; }
+.intro .cta .btn { cursor: pointer; font: inherit; font-weight: 700; }
+/* each .a element plays its entrance once its scene is on, after its own --d delay */
+.scene.on .a { animation: rise .8s var(--ease) var(--d, 0s) both; }
+.scene.on .a.pop { animation-name: pop; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } }
+.ctrl { padding: 12px clamp(16px, 4vw, 40px) max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center;
+  background: rgba(7,11,20,.9); border-top: 1px solid var(--border); }
+.bars { grid-column: 1 / -1; display: flex; gap: 4px; }
+.bars i { flex: 1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; }
+.bars b { display: block; height: 100%; width: 0; background: var(--accent-2); }
+.cap { margin: 0; color: var(--text); font-size: clamp(.9rem, 1.8vw, 1.05rem); min-height: 3em; }
+.ibtns { display: flex; gap: 8px; }
+.ibtns button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); cursor: pointer; }
+.ibtns button:hover, .ibtns button[aria-pressed="true"] { border-color: var(--accent); }
+.ibtns button[aria-pressed="true"] { color: var(--accent-2); }
 
 /* Scroll reveal: only hidden when JS has run, so the page reads fine without it */
 .js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
