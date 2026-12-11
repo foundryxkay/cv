@@ -27,7 +27,7 @@ const go = i => {
   if (old) {
     old.classList.replace('on', 'leave');
     old.inert = true;
-    setTimeout(() => old.classList.remove('leave'), 700);
+    setTimeout(() => old.classList.remove('leave'), 900);
   }
   at = i;
   const sc = screens[i];
@@ -327,8 +327,8 @@ box.addEventListener('keydown', e => {
   // Playhead: eases from role to role, landing on each one every HOP seconds.
   const LEAD = .5, HOP = 1.5;
   const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-  const play = () => {
-    if (reduce) return finish();
+  const play = force => {
+    if (reduce && !force) return finish(); // with reduced motion it only runs when asked for (Replay, See my journey)
     cancelAnimationFrame(raf);
     climb.classList.add('instant'); // snap back to 2008 without animating the finished state away
     climb.classList.remove('done');
@@ -348,7 +348,7 @@ box.addEventListener('keydown', e => {
     };
     raf = requestAnimationFrame(frame);
   };
-  document.getElementById('climbReplay').addEventListener('click', play);
+  document.getElementById('climbReplay').addEventListener('click', () => play(true));
   let wait = 0;
   onEnter.journey = () => { clearTimeout(wait); wait = setTimeout(play, 550); }; // start once the screen has slid in
 
@@ -357,7 +357,7 @@ box.addEventListener('keydown', e => {
   document.getElementById('seeJourney').addEventListener('click', async e => {
     e.preventDefault();
     e.stopPropagation(); // handled here, not by the deck's link handler
-    if (reduce) return goTo('journey');
+    if (reduce) { goTo('journey'); clearTimeout(wait); wait = setTimeout(() => play(true), 550); return; }
     await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
     goTo('journey');
     await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
