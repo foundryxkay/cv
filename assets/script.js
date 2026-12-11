@@ -75,8 +75,8 @@ box.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') show(cur - 1);
 });
 
-// Intro player: plays each .scene in turn, speaks its data-say with the browser's voice, captions it.
-// A scene moves on when the voice finishes; a timer from the word count is the fallback when muted or when speech never reports its end.
+// Intro player: plays each .scene in turn with its recorded line (assets/audio/intro-N.mp3) and caption.
+// A scene moves on when its audio ends; if the audio can't load, a timer from the caption's word count takes over.
 {
   const intro = document.getElementById('intro');
   const scenes = [...intro.querySelectorAll('.scene')];
@@ -84,37 +84,35 @@ box.addEventListener('keydown', e => {
   const bars = intro.querySelector('.bars');
   const pauseBtn = document.getElementById('iPause');
   const muteBtn = document.getElementById('iMute');
-  const synth = window.speechSynthesis;
+  const audio = new Audio();
   const icons = {
     pause: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
     play: '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>'
   };
-  let at = 0, left = 0, spent = 0, est = 1, run = 0, paused = false, muted = !synth, timer = null;
+  let at = 0, left = 0, spent = 0, est = 1, paused = false, timer = null;
   bars.innerHTML = scenes.map(() => '<i><b></b></i>').join('');
   const fills = [...bars.querySelectorAll('b')];
-  if (!synth) muteBtn.hidden = true;
 
-  const voice = () => {
-    const en = synth.getVoices().filter(v => /^en/i.test(v.lang));
-    return en.find(v => /natural|neural|premium|enhanced/i.test(v.name)) || en.find(v => /google/i.test(v.name)) || en[0] || null;
-  };
-  const speak = text => {
-    const id = run, u = new SpeechSynthesisUtterance(text);
-    u.voice = voice();
-    u.onend = () => { if (id === run) left = Math.min(left, 700); }; // stale utterances (cancelled) are ignored
-    synth.speak(u);
+  audio.addEventListener('loadedmetadata', () => { est = audio.duration * 1000; left = est + 4000; });
+  audio.addEventListener('ended', () => { left = Math.min(left, 1200); });
+  audio.addEventListener('error', () => { left = Math.max(est - spent, 0) + 900; }); // no audio: caption timing
+
+  const setPaused = on => {
+    paused = on;
+    intro.classList.toggle('paused', on);
+    pauseBtn.innerHTML = on ? icons.play : icons.pause;
+    pauseBtn.setAttribute('aria-label', on ? 'Resume' : 'Pause');
   };
   const go = n => {
-    at = n; run++; spent = 0; paused = false;
-    pauseBtn.innerHTML = icons.pause; pauseBtn.setAttribute('aria-label', 'Pause');
-    if (synth) synth.cancel();
+    at = n; spent = 0; setPaused(false);
     scenes.forEach((s, k) => s.classList.toggle('on', k === n));
     fills.forEach((f, k) => f.style.width = k < n ? '100%' : '0');
     const say = scenes[n].dataset.say;
     cap.textContent = say;
     est = say.split(/\s+/).length / 2.6 * 1000;
-    left = muted ? est + 900 : est * 2 + 3000;
-    if (!muted) speak(say);
+    left = est * 2 + 3000; // safety net until the audio reports its length
+    audio.src = `assets/audio/intro-${n + 1}.mp3`;
+    audio.play().catch(() => {});
   };
   const tick = () => {
     if (paused) return;
@@ -134,8 +132,8 @@ box.addEventListener('keydown', e => {
     pauseBtn.focus();
   });
   intro.addEventListener('close', () => {
-    clearInterval(timer); timer = null; run++;
-    if (synth) synth.cancel();
+    clearInterval(timer); timer = null;
+    audio.pause();
     scenes.forEach(s => s.classList.remove('on'));
     document.documentElement.classList.remove('lock');
   });
@@ -144,17 +142,13 @@ box.addEventListener('keydown', e => {
   document.getElementById('iReplay').addEventListener('click', start);
   pauseBtn.addEventListener('click', () => {
     if (!timer) return start(); // finished: play again
-    if (paused) return go(at); // resume replays the current scene: pause/resume in speech engines is unreliable
-    paused = true; run++;
-    if (synth) synth.cancel();
-    pauseBtn.innerHTML = icons.play; pauseBtn.setAttribute('aria-label', 'Resume');
+    setPaused(!paused);
+    if (paused) audio.pause(); else if (!audio.ended) audio.play().catch(() => {});
   });
   muteBtn.addEventListener('click', () => {
-    muted = !muted;
-    muteBtn.setAttribute('aria-pressed', muted);
-    muteBtn.setAttribute('aria-label', muted ? 'Unmute voiceover' : 'Mute voiceover');
-    if (muted) { run++; synth.cancel(); left = Math.max(est - spent, 0) + 900; }
-    else if (timer) go(at);
+    audio.muted = !audio.muted;
+    muteBtn.setAttribute('aria-pressed', audio.muted);
+    muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute voiceover' : 'Mute voiceover');
   });
   intro.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
     intro.close();

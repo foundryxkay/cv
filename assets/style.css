@@ -213,6 +213,7 @@ dialog.intro::backdrop { background: var(--bg); }
 .vals li { padding: 14px 22px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(15,22,38,.85); font-size: clamp(1rem, 2.4vw, 1.35rem); font-weight: 700; }
 .intro .cta { justify-content: center; margin-top: 16px; }
 .intro .cta .btn { cursor: pointer; font: inherit; font-weight: 700; }
+.intro.paused *, .intro.paused *::before { animation-play-state: paused !important; }
 /* each .a element plays its entrance once its scene is on, after its own --d delay */
 .scene.on .a { animation: rise .8s var(--ease) var(--d, 0s) both; }
 .scene.on .a.pop { animation-name: pop; }
