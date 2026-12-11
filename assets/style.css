@@ -174,9 +174,45 @@ dialog::backdrop { background: rgba(3, 6, 12, .9); backdrop-filter: blur(4px); }
 
 footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px solid var(--border); font-size: .9rem; }
 
-/* Career timelapse + "See my journey" sweep transition */
-.timelapse { margin: 0 0 32px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--bg); }
-.timelapse video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+/* Career climb (animated staircase) + "See my journey" sweep transition */
+.climb { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; display: flex; flex-direction: column;
+  padding: 4cqw 5cqw 3cqw; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  background: var(--bg); background-image: linear-gradient(rgba(79,157,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(79,157,255,.07) 1px, transparent 1px);
+  background-size: 5cqw 5cqw; }
+.c-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4cqw; }
+.c-year { margin: 0; font-size: max(2.6rem, 11cqw); font-weight: 800; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.c-role { margin: 0; display: grid; justify-items: end; text-align: right; max-width: 55cqw; }
+.c-role.swap { animation: c-in .55s var(--ease) both; }
+@keyframes c-in { from { opacity: 0; transform: translateY(16px); } }
+.c-when { color: var(--accent-2); font-weight: 700; font-size: max(.85rem, 2cqw); }
+.c-title { font-size: max(1.15rem, 4cqw); line-height: 1.08; font-weight: 800; margin: .2em 0; }
+.c-org { color: var(--muted); font-size: max(.95rem, 2.6cqw); }
+.c-chart { position: relative; flex: 1; margin-top: 3cqw; }
+.c-step { position: absolute; bottom: 0; border-radius: 1cqw 1cqw 0 0; transform-origin: bottom; transform: scaleY(0);
+  background: linear-gradient(rgba(79,157,255,.55), rgba(79,157,255,.12));
+  transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), opacity .6s, background .3s, box-shadow .3s; overflow: hidden; }
+.c-step.up { transform: scaleY(1); }
+.climb.instant .c-step, .climb.instant .c-stats { transition: none; }
+.c-step.now { background: linear-gradient(var(--accent-2), var(--accent)); box-shadow: 0 0 4cqw rgba(79,157,255,.7); }
+.c-step span { position: absolute; left: .8cqw; top: .6cqw; font-size: max(.6rem, 1.4cqw); font-weight: 700; color: #cfe3ff; }
+.c-step.now span { color: #04101f; }
+.c-dot { position: absolute; width: max(14px, 1.8cqw); aspect-ratio: 1; border-radius: 50%; background: #fff; translate: -50% -160%;
+  box-shadow: 0 0 0 .5cqw rgba(124,212,255,.35), 0 0 3cqw var(--accent-2); }
+.c-stats { position: absolute; left: 0; top: 0; width: 44%; display: grid; gap: 2cqw; opacity: 0; transform: translateX(-20px); transition: opacity .6s, transform .6s var(--ease); }
+.c-stats p { margin: 0; color: var(--muted); font-size: max(.8rem, 1.9cqw); line-height: 1.3; }
+.c-stats b { display: block; color: var(--accent-2); font-size: max(1.6rem, 5.5cqw); line-height: 1; }
+.climb.done .c-stats { opacity: 1; transform: none; }
+.climb.done .c-step:not(.now) { opacity: .35; }
+.c-again { text-align: center; margin: 14px 0 32px; }
+.c-again .btn { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; }
+@media (max-width: 700px) {
+  .climb { aspect-ratio: 3 / 4; padding: 5cqw; }
+  .c-head { flex-direction: column; gap: 2cqw; }
+  .c-role { justify-items: start; text-align: left; max-width: none; }
+  .c-title { font-size: max(1.15rem, 6.5cqw); }
+  .c-stats { width: 48%; }
+  .c-step span { display: none; }
+}
 .warp { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
   transform: translateY(100%); background: linear-gradient(135deg, var(--accent), #1e3a8a);
   color: #fff; font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; letter-spacing: -.02em; }
@@ -250,6 +286,6 @@ dialog.intro::backdrop { background: var(--bg); }
 
 @media print {
   body { background: #fff; color: #000; }
-  .nav, .progress, .gallery, .cta, .skip, dialog, .warp, .timelapse { display: none !important; }
+  .nav, .progress, .gallery, .cta, .skip, dialog, .warp, .climb, .c-again { display: none !important; }
   .js .reveal { opacity: 1; transform: none; }
 }

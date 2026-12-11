@@ -156,21 +156,86 @@ box.addEventListener('keydown', e => {
   }));
 }
 
-// "See my journey": a full-screen panel sweeps up, the page jumps to Experience behind it,
-// the panel sweeps away, then the career timelapse plays.
+// Career climb: replays the timeline below as a rising staircase, one step per role, read from the timeline itself.
+// Shows the finished climb by default (no JS, reduced motion); play() animates it from 2008.
+// "See my journey" sweeps a full-screen panel over the page, lands on Experience, then plays the climb.
 {
-  const link = document.getElementById('seeJourney');
+  const climb = document.getElementById('climb');
+  const chart = climb.querySelector('.c-chart');
+  const dot = climb.querySelector('.c-dot');
+  const yearEl = climb.querySelector('.c-year');
+  const roleEl = climb.querySelector('.c-role');
+  const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec';
+  const startYear = when => { const [, m, y] = when.match(/(\w{3}) (\d{4})/); return +y + MONTHS.indexOf(m) / 36; };
+  console.assert(Math.abs(startYear('Jul 2013 – Jan 2017') - 2013.5) < 1e-9, 'startYear parse');
+  const roles = [...document.querySelectorAll('.timeline > li')].reverse().map(li => ({
+    when: li.querySelector('.when').textContent,
+    title: li.querySelector('.role').textContent,
+    org: li.querySelector('.org').textContent,
+  })).map(r => ({ ...r, year: startYear(r.when), from: r.when.split(' – ')[0] }));
+  const Y0 = Math.floor(roles[0].year), Y1 = roles.at(-1).year + 1;
+  const x = y => (y - Y0) / (Y1 - Y0) * 100;
+  const h = i => (i + 1) / roles.length * 100;
+  chart.insertAdjacentHTML('beforeend', roles.map((r, i) => {
+    const right = i < roles.length - 1 ? x(roles[i + 1].year) : 100;
+    return `<div class="c-step" style="left:${x(r.year)}%;width:calc(${right - x(r.year)}% - 4px);height:${h(i)}%"><span>${Math.floor(r.year)}</span></div>`;
+  }).join(''));
+  const steps = [...chart.querySelectorAll('.c-step')];
+
+  let shown = -1, raf = 0;
+  const show = (year, i) => {
+    yearEl.textContent = Math.floor(year);
+    steps.forEach((s, k) => { s.classList.toggle('up', k <= i); s.classList.toggle('now', k === i); });
+    const next = Math.min(i + 1, roles.length - 1);
+    const f = next === i ? 0 : Math.min((year - roles[i].year) / (roles[next].year - roles[i].year), 1);
+    dot.style.left = x(year) + '%';
+    dot.style.bottom = h(i) + (h(next) - h(i)) * f + '%';
+    if (i === shown) return;
+    shown = i;
+    const r = roles[i];
+    roleEl.querySelector('.c-when').textContent = r.from;
+    roleEl.querySelector('.c-title').textContent = r.title;
+    roleEl.querySelector('.c-org').textContent = r.org;
+    roleEl.classList.remove('swap'); void roleEl.offsetWidth; roleEl.classList.add('swap'); // restart the slide-in
+  };
+  const finish = () => { cancelAnimationFrame(raf); show(roles.at(-1).year, roles.length - 1); climb.classList.add('done'); };
+  finish();
+
+  // Playhead: eases from role to role, landing on each one every HOP seconds.
+  const LEAD = .5, HOP = 1.5;
+  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+  const play = () => {
+    if (reduce) return finish();
+    cancelAnimationFrame(raf);
+    climb.classList.add('instant'); // snap back to 2008 without animating the finished state away
+    climb.classList.remove('done');
+    shown = -1;
+    show(roles[0].year, 0);
+    void climb.offsetWidth;
+    climb.classList.remove('instant');
+    const t0 = performance.now();
+    const frame = now => {
+      const t = (now - t0) / 1000 - LEAD;
+      if (t >= HOP * (roles.length - 1) + .3) return finish();
+      const seg = Math.max(0, Math.min(Math.floor(t / HOP), roles.length - 2));
+      const p = t < 0 ? 0 : ease(Math.min(t / HOP - seg, 1));
+      const year = roles[seg].year + (roles[seg + 1].year - roles[seg].year) * p;
+      show(year, p >= .999 ? seg + 1 : seg);
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+  };
+  document.getElementById('climbReplay').addEventListener('click', play);
+
   const warp = document.querySelector('.warp');
-  const vid = document.getElementById('timelapse');
-  const ease = 'cubic-bezier(.7,0,.3,1)';
-  link.addEventListener('click', async e => {
+  const sweep = 'cubic-bezier(.7,0,.3,1)';
+  document.getElementById('seeJourney').addEventListener('click', async e => {
     e.preventDefault();
     const jump = () => document.getElementById('experience').scrollIntoView({ behavior: 'instant' });
-    if (reduce) return jump(); // no sweep and no autoplay under reduced motion
-    await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: ease, fill: 'forwards' }).finished;
+    if (reduce) return jump(); // no sweep or climb animation under reduced motion
+    await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
     jump();
-    await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: ease, fill: 'forwards' }).finished;
-    vid.currentTime = 0;
-    vid.play().catch(() => {});
+    await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
+    play();
   });
 }
