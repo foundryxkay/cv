@@ -155,3 +155,22 @@ box.addEventListener('keydown', e => {
     document.querySelector(b.dataset.goto).scrollIntoView();
   }));
 }
+
+// "See my journey": a full-screen panel sweeps up, the page jumps to Experience behind it,
+// the panel sweeps away, then the career timelapse plays.
+{
+  const link = document.getElementById('seeJourney');
+  const warp = document.querySelector('.warp');
+  const vid = document.getElementById('timelapse');
+  const ease = 'cubic-bezier(.7,0,.3,1)';
+  link.addEventListener('click', async e => {
+    e.preventDefault();
+    const jump = () => document.getElementById('experience').scrollIntoView({ behavior: 'instant' });
+    if (reduce) return jump(); // no sweep and no autoplay under reduced motion
+    await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: ease, fill: 'forwards' }).finished;
+    jump();
+    await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: ease, fill: 'forwards' }).finished;
+    vid.currentTime = 0;
+    vid.play().catch(() => {});
+  });
+}
