@@ -274,18 +274,224 @@ dialog.intro::backdrop { background: var(--bg); }
 .ibtns button:hover, .ibtns button[aria-pressed="true"] { border-color: var(--accent); }
 .ibtns button[aria-pressed="true"] { color: var(--accent-2); }
 
-/* Scroll reveal: only hidden when JS has run, so the page reads fine without it */
-.js .reveal { opacity: 0; transform: translateY(24px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
-.js .reveal.in { opacity: 1; transform: none; }
+/* ---------- Single-screen deck (only with JS; without it the screens stack as a normal scrolling page) ---------- */
+.pager { display: none; }
+.copy { color: var(--muted); font-size: .9rem; margin-top: 28px; }
+.r-link { display: grid; text-decoration: none; color: inherit; }
+.j-climb .c-again { margin: 10px 0 0; }
+
+.js body { height: 100dvh; overflow: hidden; }
+.js .nav { position: fixed; inset: 0 0 auto; height: 68px; }
+.js .deck { position: fixed; inset: 68px 0 0; overflow: hidden; }
+.js .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: clamp(12px, 3vh, 40px) clamp(16px, 4vw, 48px) 92px; visibility: hidden; opacity: 0; translate: 0 calc(var(--dir, 1) * 7vh); }
+.js .screen:focus { outline: none; }
+.js .wrap { width: 100%; max-width: 1160px; margin: auto; } /* auto margins centre it, and collapse when content is taller */
+.js .screen.on { visibility: visible; opacity: 1; translate: 0 0; z-index: 2;
+  transition: opacity .55s var(--ease), translate .75s var(--ease), visibility 0s; }
+.js .screen.leave { visibility: visible; opacity: 0; translate: 0 calc(var(--dir, 1) * -7vh); z-index: 1; pointer-events: none;
+  transition: opacity .45s ease, translate .65s var(--ease), visibility 0s .65s; }
+/* each screen's pieces arrive one after another (--d is set per element by the script) */
+.js .screen .reveal { opacity: 0; translate: 0 22px; }
+.js .screen.on .reveal { opacity: 1; translate: 0 0; transition: opacity .6s var(--ease) var(--d, 0s), translate .75s var(--ease) var(--d, 0s); }
+.js .screen.leave .reveal { opacity: 1; translate: 0 0; }
+
+.js .pager { position: fixed; z-index: 40; right: clamp(16px, 3vw, 40px); bottom: clamp(14px, 3vh, 28px); display: flex; align-items: center; gap: 6px;
+  padding: 6px; border-radius: 999px; background: rgba(15, 22, 38, .92); border: 1px solid var(--border); backdrop-filter: blur(10px); }
+.pager button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); cursor: pointer; transition: border-color .2s, opacity .2s; }
+.pager button:hover { border-color: var(--accent); }
+.pager button:disabled { opacity: .35; cursor: default; }
+.pg-label { margin: 0; min-width: 9.5em; text-align: center; line-height: 1.2; }
+.pg-label b { display: block; font-size: .92rem; }
+.pg-label span { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+
+/* screen layouts sized to fit one viewport */
+.js .hero { padding: 0; gap: clamp(16px, 4vw, 48px); }
+.js .hero-img img { max-height: 52vh; width: auto; }
+.js .stats { padding: 0; margin-top: clamp(16px, 4vh, 40px); }
+.js .values { gap: 14px; }
+.js .value { padding: clamp(14px, 2.4vh, 24px); }
+.js .quote { margin-top: clamp(16px, 3vh, 32px); }
+.js .about-img img { max-height: 60vh; width: 100%; object-fit: cover; }
+.js .j-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; height: min(64vh, 600px); }
+.js .j-climb { display: flex; flex-direction: column; min-height: 0; }
+.js .climb { aspect-ratio: auto; flex: 1; min-height: 0; }
+.js .timeline { padding-left: 22px; display: flex; flex-direction: column; justify-content: space-between; }
+.js .timeline::before { left: 5px; }
+.js .timeline > li { margin: 0; }
+.js .timeline > li::before { left: -22px; top: 50%; translate: 0 -50%; width: 10px; height: 10px; border-width: 2px; }
+.js .r-link { padding: 6px 12px; border-radius: 10px; border: 1px solid transparent; }
+.js a.r-link { border-color: var(--border); background: rgba(15, 22, 38, .85); transition: border-color .2s, transform .2s var(--ease); }
+.js a.r-link:hover { border-color: var(--accent); transform: translateX(4px); }
+.js .r-link .role { font-size: .95rem; line-height: 1.25; }
+.js .r-link .when, .js .r-link .org { font-size: .8rem; }
+.r-head { margin-bottom: clamp(16px, 3vh, 32px); }
+.r-head h2 { margin: 4px 0 2px; font-size: clamp(1.75rem, 4vw, 3rem); }
+.r-head .when { font-size: .95rem; }
+.r-head .org { font-size: 1.15rem; }
+.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.col { background: rgba(15, 22, 38, .88); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(16px, 2.6vh, 26px); }
+.col h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
+.col ul { margin: 0; padding-left: 18px; color: #cdd6e6; font-size: .97rem; }
+.col li + li { margin-top: 8px; }
+.col a { white-space: nowrap; font-weight: 600; }
+.col-tabs { display: none; }
+.js #skills .chips { margin-bottom: clamp(20px, 4vh, 48px); }
+.js .gallery { grid-auto-rows: auto; grid-template-rows: repeat(4, minmax(0, 1fr)); height: min(62vh, 640px); }
+.js .lead { margin-bottom: clamp(14px, 2.5vh, 28px); }
+
+/* short laptop screens: tighten so each screen still fits */
+@media (min-width: 761px) and (max-height: 820px) {
+  .js .screen { padding-top: 10px; padding-bottom: 78px; }
+  .js h2 { font-size: 1.6rem; margin-bottom: .35em; }
+  .js .hero-img img { max-height: 42vh; }
+  .js h1 { font-size: clamp(2.4rem, 5vw, 3.4rem); }
+  .js .hero blockquote { font-size: 1rem; margin-bottom: 18px; }
+  .js .stats { margin-top: 12px; }
+  .js .stat { padding: 12px 16px; }
+  .js .stat strong { font-size: 1.6rem; }
+  .js .stat > span { font-size: .85rem; }
+  .js .v-num { display: none; }
+  .js .value { padding: 12px 16px; }
+  .js .value h3 { font-size: 1.05rem; margin: 0 0 4px; }
+  .js .value ul { font-size: .88rem; line-height: 1.45; }
+  .js .quote { margin-top: 12px; font-size: 1.1rem; }
+  .js .about p, .js .checks li { font-size: .92rem; line-height: 1.5; }
+  .js .about p { margin: 0 0 .6em; }
+  .js .checks li { padding: 6px 12px; margin: 5px 0; }
+  .js .about-img img { max-height: 48vh; }
+  .js .j-grid { height: calc(100dvh - 68px - 78px - 110px); }
+  .js .r-link { padding: 3px 10px; }
+  .js .r-link .role { font-size: .85rem; line-height: 1.2; }
+  .js .r-link .when, .js .r-link .org { font-size: .72rem; line-height: 1.3; }
+  .r-head { margin-bottom: 12px; }
+  .r-head h2 { font-size: 2rem; }
+  .js .col { padding: 14px 16px; }
+  .js .col ul { font-size: .88rem; line-height: 1.5; }
+  .js .col li + li { margin-top: 5px; }
+  .js #skills .chips { margin-bottom: 18px; gap: 8px; }
+  .js #skills .chips li { padding: 7px 12px; font-size: .88rem; }
+  .js .gallery { height: calc(100dvh - 68px - 78px - 100px); }
+  .js .lead { margin-bottom: 10px; }
+}
+
+@media (max-width: 760px) {
+  .js .nav { height: 60px; }
+  .js .deck { inset: 60px 0 0; }
+  .js .screen { padding: 14px 16px 84px; }
+  .js h2 { font-size: 1.45rem; }
+  .js .pager { inset: auto 0 0; border-radius: 0; border-width: 1px 0 0; justify-content: space-between; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
+  /* home */
+  .js .hero { grid-template-columns: 1fr; gap: 6px; }
+  .js .hero-img { order: -1; max-width: none; }
+  .js .hero-img img { max-height: 22vh; margin: 0 auto; }
+  .js h1 { font-size: 2rem; margin-bottom: .15em; }
+  .js .eyebrow { margin-bottom: 4px; font-size: .75rem; }
+  .js .tagline { font-size: 1.1rem; margin-bottom: 10px; }
+  .js .hero blockquote { display: none; }
+  .js .cta { gap: 8px; flex-wrap: nowrap; }
+  .js .cta .btn { min-height: 44px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
+  .js .cta .btn svg { width: 16px; }
+  .js .stats { gap: 8px; margin-top: 14px; }
+  .js .stat { padding: 8px 10px; }
+  .js .stat strong { font-size: 1.4rem; }
+  .js .stat > span { font-size: .78rem; line-height: 1.3; display: block; }
+  /* values */
+  .js .values { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .js .value { padding: 12px; cursor: pointer; min-height: 48px; }
+  .js .value:hover { transform: none; }
+  .js .value ul { display: none; }
+  .js .value.open { grid-column: 1 / -1; border-color: var(--accent); }
+  .js .value.open ul { display: block; }
+  .js .v-num { display: none; }
+  .js .value h3 { font-size: .95rem; margin: 0 0 4px; }
+  .js .value ul { font-size: .88rem; line-height: 1.45; padding-left: 16px; }
+  .js .value li + li { margin-top: 3px; }
+  .js .quote { font-size: 1rem; margin-top: 12px; }
+  /* about */
+  .js .about-img { display: none; }
+  .js .about p, .js .checks li { font-size: .9rem; line-height: 1.5; }
+  .js .about p { margin: 0 0 8px; }
+  .js .checks { margin: 6px 0 10px; }
+  .js .checks li { padding: 6px 10px; margin: 5px 0; }
+  /* journey */
+  .js .j-grid { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; height: calc(100dvh - 60px - 84px - 14px - 44px); gap: 8px; }
+  .js .climb { padding: 4cqw; }
+  .js .timeline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0; }
+  .js .timeline::before, .js .timeline > li::before { display: none; }
+  .js .r-link { padding: 4px 8px; border-color: var(--border); }
+  .js .r-link .role, .js .r-link .when { display: none; }
+  .js .r-link { min-height: 32px; align-content: center; }
+  .js .r-link .org { color: var(--text); font-size: .8rem; font-weight: 600; line-height: 1.2; }
+  .js a.r-link .org::after { content: " ›"; color: var(--accent-2); }
+  /* replay sits on the climb's corner so the chart keeps its height */
+  .js .j-climb { position: relative; }
+  .js .j-climb .c-again { position: absolute; right: 8px; bottom: 8px; margin: 0; }
+  .js .j-climb .c-again .btn { width: 44px; height: 44px; min-height: 0; padding: 0; justify-content: center; }
+  .js .j-climb .rl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* role screens: one column at a time behind tabs */
+  .r-head h2 { font-size: 1.45rem; }
+  .r-head .org { font-size: 1rem; }
+  .js .col-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+  .col-tabs button { flex: 1; min-height: 44px; padding: 4px 6px; border-radius: 10px; border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; line-height: 1.15; cursor: pointer; }
+  .col-tabs button[aria-selected="true"] { background: var(--accent); color: #04101f; border-color: var(--accent); }
+  .js .cols { grid-template-columns: 1fr; }
+  .js .col { display: none; }
+  .js .col.shown { display: block; }
+  .js .col h3 { display: none; }
+  .js .col ul { font-size: .92rem; }
+  /* skills */
+  .js .chips { gap: 8px; }
+  .js .chips li { padding: 8px 12px; font-size: .88rem; }
+  .js #skills .chips { display: grid; grid-template-columns: 1fr 1fr; }
+  .js #skills .chips li { border-radius: 12px; line-height: 1.3; }
+  .js .tabs { gap: 6px; margin-bottom: 10px; flex-wrap: nowrap; }
+  .js .tabs button { flex: 1; min-height: 44px; padding: 4px 6px; font-size: .74rem; line-height: 1.15; border-radius: 10px; }
+  /* moments */
+  .js .gallery { gap: 6px; grid-template-rows: repeat(7, minmax(0, 1fr)); height: calc(100dvh - 60px - 84px - 14px - 110px); }
+  .js .g.tall, .js .g.span2 { grid-row: auto; grid-column: auto; }
+  .js .lead { font-size: .9rem; }
+  /* contact */
+  .js .card { padding: 16px; }
+}
+/* small phones (iPhone SE and similar) */
+@media (max-width: 760px) and (max-height: 700px) {
+  .js h2 { font-size: 1.2rem; }
+  .js .hero-img img { max-height: 15vh; }
+  .js h1 { font-size: 1.75rem; }
+  .js .tagline { font-size: 1rem; margin-bottom: 8px; }
+  .js .stats { margin-top: 10px; gap: 6px; }
+  .js .stat strong { font-size: 1.2rem; }
+  .js .stat > span { font-size: .72rem; }
+  .js .value { padding: 9px 12px; }
+  .js .value h3 { font-size: .88rem; }
+  .js .value ul { font-size: .82rem; }
+  .js .quote { font-size: .9rem; margin-top: 8px; }
+  .js .about p, .js .checks li { font-size: .8rem; line-height: 1.42; }
+  .js .checks li { padding: 4px 8px; margin: 4px 0; }
+  .js .j-grid { gap: 6px; }
+  .js .r-link { padding: 2px 8px; }
+  .r-head { margin-bottom: 8px; }
+  .r-head h2 { font-size: 1.2rem; }
+  .js .col { padding: 10px 12px; }
+  .js .col ul { font-size: .82rem; line-height: 1.42; }
+  .js .card { padding: 10px; }
+  .js .contact-grid { gap: 8px; }
+  .copy { margin-top: 12px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .js .reveal { opacity: 1; transform: none; }
+  .js .screen, .js .screen .reveal { translate: none; }
 }
 
 @media print {
   body { background: #fff; color: #000; }
-  .nav, .progress, .gallery, .cta, .skip, dialog, .warp, .climb, .c-again { display: none !important; }
-  .js .reveal { opacity: 1; transform: none; }
+  .nav, .progress, .gallery, .cta, .skip, dialog, .warp, .climb, .c-again, .pager, .col-tabs { display: none !important; }
+  .js body { height: auto; overflow: visible; }
+  .js .deck, .js .screen { position: static; visibility: visible; opacity: 1; translate: none; overflow: visible; }
+  .js .screen .reveal, .js .col { opacity: 1; translate: none; display: block; }
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kay Choon Yip — Technopreneur, Founder & CEO of Foundryx</title>
-<meta name="claude:search" content="A one-page interactive CV for a technology executive and founder. Visitors scroll through headline stats, leadership values, an expandable career timeline, skill tabs and a photo gallery with a lightbox. Dark navy design with blue accents, like a personal portfolio or resume website.">
+<meta name="claude:search" content="A one-screen interactive CV for a technology executive and founder, shown as full-screen slides that animate from one to the next. Visitors move through headline stats, leadership values, an animated career climb, role highlights, skill tabs and a photo gallery with a lightbox. Dark navy design with blue accents, like a personal portfolio or resume website.">
 <meta name="description" content="Kay Choon Yip: technopreneur with nearly two decades leading digital transformation, AI adoption and innovation across listed companies and startups in Malaysia.">
 <meta property="og:title" content="Kay Choon Yip — Technopreneur">
 <meta property="og:description" content="Founder & CEO of Foundryx. Nearly two decades turning IT chaos into streamlined digital awesomeness.">
@@ -20,20 +20,21 @@
 <div class="progress" aria-hidden="true"><span id="progress"></span></div>
 
 <header class="nav">
-  <a class="brand" href="#top">Kay<span>.</span></a>
+  <a class="brand" href="#home">Kay<span>.</span></a>
   <nav aria-label="Sections">
     <a href="#values">Values</a>
     <a href="#about">About</a>
-    <a href="#experience">Experience</a>
+    <a href="#journey" data-group="journey">Journey</a>
     <a href="#skills">Skills</a>
-    <a href="#gallery">Moments</a>
+    <a href="#moments">Moments</a>
     <a class="btn btn-sm" href="#contact">Contact</a>
   </nav>
 </header>
 
-<main id="main">
-<!-- HERO -->
-<section class="hero" id="top">
+<main id="main" class="deck">
+  <section class="screen s-home" id="home" data-title="Home" tabindex="-1" aria-label="Home">
+    <div class="wrap">
+      <div class="hero">
   <div class="hero-text reveal">
     <p class="eyebrow">Founder &amp; CEO, Foundryx</p>
     <h1>Kay Choon Yip</h1>
@@ -41,27 +42,26 @@
     <blockquote>“I'm at my best connecting dots to craft innovative solutions that drive business growth and solve real-world problems.”</blockquote>
     <div class="cta">
       <button class="btn btn-play" id="playIntro" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let me do the intro.</button>
-      <a class="btn btn-ghost" href="#experience" id="seeJourney">See my journey</a>
+      <a class="btn btn-ghost" href="#journey" id="seeJourney">See my journey</a>
     </div>
   </div>
   <div class="hero-img reveal">
     <img src="assets/img/portrait.webp" width="900" height="1330" alt="Portrait of Kay Choon Yip, seated, in a navy blazer" fetchpriority="high">
   </div>
-</section>
-
-<!-- STATS -->
-<section class="stats" aria-label="Highlights">
+</div>
+      <div class="stats" aria-label="Highlights">
   <div class="stat reveal"><strong><span data-count="18">18</span>+</strong><span>years leading tech &amp; transformation</span></div>
   <div class="stat reveal"><strong><span data-count="750">750</span>+</strong><span>users onboarded to AI in 2.5 months</span></div>
   <div class="stat reveal"><strong><span data-count="1200">1200</span>×</strong><span>faster: 3.5 hours down to 10 seconds</span></div>
   <div class="stat reveal"><strong>RM<span data-count="1">1</span>M+</strong><span>saved on a Smart Factory built in under 3 months</span></div>
-</section>
+</div>
+    </div>
+  </section>
 
-<!-- VALUES -->
-<section id="values" class="section">
-  <h2 class="reveal">The things that matter most about Kay</h2>
-  <p class="lead reveal">Six values that guide how Kay leads.</p>
-  <div class="values">
+  <section class="screen" id="values" data-title="Values" tabindex="-1" aria-labelledby="h-values">
+    <div class="wrap">
+      <h2 class="reveal" id="h-values">The things that matter most about Kay</h2>
+      <div class="values">
     <article class="value reveal"><span class="v-num">01</span><h3>Problem Solver</h3><ul><li>Loves connecting the dots between ideas, people, and solutions.</li><li>Balances big picture thinking with sharp attention to detail.</li></ul></article>
     <article class="value reveal"><span class="v-num">02</span><h3>Interdependent</h3><ul><li>Recognizes the value of culture and collaborative efforts.</li><li>Makes impactful decisions that collectively benefit stakeholders.</li></ul></article>
     <article class="value reveal"><span class="v-num">03</span><h3>Observant &amp; Analytical</h3><ul><li>Listens deeply, speaks with intention.</li><li>Analyzes insights to reveal hidden opportunities.</li></ul></article>
@@ -69,14 +69,15 @@
     <article class="value reveal"><span class="v-num">05</span><h3>Open Minded</h3><ul><li>Embraces innovative ideas to drive change and stay ahead of the game.</li><li>Turns obstacles into stepping stones and opportunities to reach greater heights.</li></ul></article>
     <article class="value reveal"><span class="v-num">06</span><h3>Insightful</h3><ul><li>Lifelong learner driven by curiosity.</li><li>Applies knowledge with wisdom, clarity, and quiet confidence.</li></ul></article>
   </div>
-  <p class="quote reveal">“These values aren't just who I am, they guide how I lead.” <span>— Kay</span></p>
-</section>
+      <p class="quote reveal">“These values aren't just who I am, they guide how I lead.” <span>— Kay</span></p>
+    </div>
+  </section>
 
-<!-- ABOUT -->
-<section id="about" class="section about">
-  <div class="about-img reveal"><img src="assets/img/forward-thinking.webp" width="1400" height="933" loading="lazy" alt="Kay presenting on stage in front of a screen reading Forward Thinking"></div>
-  <div class="reveal">
-    <h2>Personal insights</h2>
+  <section class="screen s-about" id="about" data-title="About" tabindex="-1" aria-labelledby="h-about">
+    <div class="wrap about">
+      <div class="about-img reveal"><img src="assets/img/forward-thinking.webp" width="1400" height="933" alt="Kay presenting on stage in front of a screen reading Forward Thinking"></div>
+      <div class="reveal">
+    <h2 id="h-about">Personal insights</h2>
     <p>I'm a highly motivated tech geek, fortunate to be doing what I love, leading transformations as a <strong>technopreneur</strong>.</p>
     <p>For nearly two decades, I have been at the forefront of <strong>integrating technology with strategic business insights</strong>. My passion has driven me to master the art of redefining complex challenges into streamlined digital successes:</p>
     <ul class="checks">
@@ -85,13 +86,16 @@
       <li>Transforming IT chaos into streamlined digital awesomeness? <strong>Guilty as charged.</strong></li>
     </ul>
     <p>Being a people-oriented individual, I believe my communication skill is pivotal in <strong>cultivating positive and mutually beneficial relationships</strong> in any organisation I serve. I am intentional in engaging with clarity and establishing open channels of dialogue to <strong>build trust</strong>.</p>
-  </div>
-</section>
+      </div>
+    </div>
+  </section>
 
-<!-- EXPERIENCE -->
-<section id="experience" class="section">
-  <h2 class="reveal">Experience &amp; accomplishments</h2>
-  <div class="climb reveal" id="climb" role="img" aria-label="Animated career climb from 2008 to 2025, ending as Founder and CEO of Foundryx. The timeline below lists every role.">
+  <section class="screen s-journey" id="journey" data-title="Journey" data-group="journey" tabindex="-1" aria-labelledby="h-journey">
+    <div class="wrap">
+      <h2 class="reveal" id="h-journey">Experience &amp; accomplishments</h2>
+      <div class="j-grid">
+        <div class="j-climb reveal">
+          <div class="climb reveal" id="climb" role="img" aria-label="Animated career climb from 2008 to 2025, ending as Founder and CEO of Foundryx. The list beside it names every role.">
     <div class="c-head">
       <p class="c-year">2025</p>
       <p class="c-role"><span class="c-when"></span><strong class="c-title"></strong><span class="c-org"></span></p>
@@ -104,90 +108,93 @@
       <i class="c-dot"></i>
     </div>
   </div>
-  <p class="c-again"><button type="button" class="btn btn-ghost btn-sm" id="climbReplay"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Replay my climb</button></p>
-  <p class="lead reveal">Open a role to see the strategy, execution and impact.</p>
-  <ol class="timeline">
-    <li class="reveal">
-      <details open>
-        <summary><span class="when">Aug 2025 – Present</span><span class="role">Founder &amp; CEO</span><span class="org">Foundryx Sdn Bhd</span></summary>
-        <div class="body">
-          <h4>Strategic leadership</h4>
-          <ul><li>Signed a tripartite partnership to co-develop the first ever end-to-end Home &amp; Living digital ecosystem with Coohom and HOMAG, two global leaders in 3D software and high-tech machinery. <a href="https://trendgrnd.com/foundryx-inks-mou-with-coohom-and-homag-for-malaysias-first-end-to-end-digital-ecosystem-for-home-and-living-industry/" target="_blank" rel="noopener">News</a> · <a href="https://blog.coohom.com/foundryx-malaysia-coohom-and-homag-officially-launch-modura-as-malaysias-first-integrated-digital-ecosystem-for-the-home-and-living-industry/" target="_blank" rel="noopener">Post</a></li></ul>
-          <h4>Solution execution</h4>
-          <ul><li>Delivered two significant digitalization and AI adoption projects for local companies, Sorento and FujiAire.</li>
-          <li>Industry-first AI-enabled ecosystem that connects developers, designers, suppliers and contractors. <a href="https://youtu.be/QR2-3uij2NY" target="_blank" rel="noopener">YouTube</a></li></ul>
-          <h4>Business impact</h4>
-          <ul><li><strong>Sorento:</strong> onboarded 750+ users (580+ dealers and 170+ internal staff) to AI within 2.5 months for stock check, delivery tracking, product info, promotions, purchase orders and more. Improved manpower efficiency by more than 1200× (from an average of 3.5 hours to 10 seconds).</li>
+          <p class="c-again"><button type="button" class="btn btn-ghost btn-sm" id="climbReplay"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg><span class="rl">Replay my climb</span></button></p>
+        </div>
+        <ol class="timeline reveal">
+          <li><a class="r-link" href="#foundryx"><span class="when">Aug 2025 – Present</span><span class="role">Founder &amp; CEO</span><span class="org">Foundryx Sdn Bhd</span></a></li>
+          <li><a class="r-link" href="#signature"><span class="when">Mar 2023 – Jul 2025</span><span class="role">Director, Technology &amp; Innovation</span><span class="org">Signature International Berhad</span></a></li>
+          <li><a class="r-link" href="#ijm"><span class="when">Jan 2021 – Mar 2023</span><span class="role">Senior Manager, Corporate Strategy &amp; Innovation</span><span class="org">IJM Corporation</span></a></li>
+          <li><a class="r-link" href="#aspen"><span class="when">Jan 2017 – Jan 2021</span><span class="role">Deputy Chief Information Officer</span><span class="org">Aspen Group</span></a></li>
+          <li><div class="r-link"><span class="when">Jul 2013 – Jan 2017</span><span class="role">Cyber Security Engineer</span><span class="org">IHS Markit</span></div></li>
+          <li><div class="r-link"><span class="when">Aug 2010 – Jul 2013</span><span class="role">Server Engineer</span><span class="org">Intel Corporation</span></div></li>
+          <li><div class="r-link"><span class="when">Jul 2009 – Aug 2010</span><span class="role">Field Service Engineer</span><span class="org">Ricoh Malaysia</span></div></li>
+          <li><div class="r-link"><span class="when">Jun 2008 – Jul 2009</span><span class="role">System Admin / Web Developer</span><span class="org">Echo Broadband</span></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s-role" id="foundryx" data-title="Foundryx Sdn Bhd" data-group="journey" tabindex="-1" aria-label="Founder &amp; CEO, Foundryx Sdn Bhd">
+    <div class="wrap">
+      <div class="r-head reveal"><span class="when">Aug 2025 – Present</span><h2>Founder &amp; CEO</h2><span class="org">Foundryx Sdn Bhd</span></div>
+      <div class="cols">
+        <div class="col reveal"><h3>Strategic leadership</h3><ul><li>Signed a tripartite partnership to co-develop the first ever end-to-end Home &amp; Living digital ecosystem with Coohom and HOMAG, two global leaders in 3D software and high-tech machinery. <a href="https://trendgrnd.com/foundryx-inks-mou-with-coohom-and-homag-for-malaysias-first-end-to-end-digital-ecosystem-for-home-and-living-industry/" target="_blank" rel="noopener">News</a> · <a href="https://blog.coohom.com/foundryx-malaysia-coohom-and-homag-officially-launch-modura-as-malaysias-first-integrated-digital-ecosystem-for-the-home-and-living-industry/" target="_blank" rel="noopener">Post</a></li></ul></div>
+        <div class="col reveal"><h3>Solution execution</h3><ul><li>Delivered two significant digitalization and AI adoption projects for local companies, Sorento and FujiAire.</li>
+          <li>Industry-first AI-enabled ecosystem that connects developers, designers, suppliers and contractors. <a href="https://youtu.be/QR2-3uij2NY" target="_blank" rel="noopener">YouTube</a></li></ul></div>
+        <div class="col reveal"><h3>Business impact</h3><ul><li><strong>Sorento:</strong> onboarded 750+ users (580+ dealers and 170+ internal staff) to AI within 2.5 months for stock check, delivery tracking, product info, promotions, purchase orders and more. Improved manpower efficiency by more than 1200× (from an average of 3.5 hours to 10 seconds).</li>
           <li><strong>FujiAire:</strong> developed an AI-powered CRM and technician management system to automate mundane tasks.</li>
-          <li><strong>Foundryx EcoHub:</strong> industry-wide ERP ecosystem improving cost control, lead conversion, design tooling and operations management. <a href="https://www.instagram.com/stories/highlights/18052058918667323/" target="_blank" rel="noopener">Instagram</a> · <a href="https://youtube.com/shorts/qlv8NGb_KVc" target="_blank" rel="noopener">YouTube</a></li></ul>
-        </div>
-      </details>
-    </li>
-    <li class="reveal">
-      <details>
-        <summary><span class="when">Mar 2023 – Jul 2025</span><span class="role">Director, Technology &amp; Innovation</span><span class="org">Signature International Berhad</span></summary>
-        <div class="body">
-          <h4>Strategic leadership</h4>
-          <ul><li>Spearheaded enterprise-wide digital transformation at a publicly listed company with over 30 years of legacy.</li>
-          <li>Collaborated closely with C-suite leaders to drive buy-in for innovation initiatives and future-ready strategies.</li></ul>
-          <h4>Solution execution</h4>
-          <ul><li>Integrated CRM and AI chat solutions to unify company-wide communication and customer engagement channels.</li>
-          <li>Embedded RPA and AI into core operations, introducing automation and data-driven intelligence across departments.</li></ul>
-          <h4>Business impact</h4>
-          <ul><li>Strengthened the company's digital backbone with new cybersecurity implementations for long-term growth and compliance.</li>
-          <li>Set up Smart Factory infrastructure from the ground up in less than 3 months, setting a new benchmark for speed and efficiency, with cost savings of more than RM1 million.</li></ul>
-        </div>
-      </details>
-    </li>
-    <li class="reveal">
-      <details>
-        <summary><span class="when">Jan 2021 – Mar 2023</span><span class="role">Senior Manager, Corporate Strategy &amp; Innovation</span><span class="org">IJM Corporation</span></summary>
-        <div class="body">
-          <h4>Strategic leadership</h4>
-          <ul><li>Led group-wide innovation initiatives across 5 major divisions within a leading conglomerate.</li>
-          <li>Developed a 3-year innovation roadmap, embedding transformation into culture, strategy, and operations.</li></ul>
-          <h4>Solution execution</h4>
-          <ul><li>Introduced RPA-powered sustainability solutions and piloted blockchain-based smart contracts.</li>
-          <li>Developed and piloted digital solutions, including a smart highway app to improve congestion and safety.</li></ul>
-          <h4>Business impact</h4>
-          <ul><li>Completed M&amp;A due diligence and post-merger integration to drive synergistic business growth.</li>
-          <li>Elevated innovation maturity across business units through cross-functional collaboration with leadership.</li></ul>
-        </div>
-      </details>
-    </li>
-    <li class="reveal">
-      <details>
-        <summary><span class="when">Jan 2017 – Jan 2021</span><span class="role">Deputy Chief Information Officer</span><span class="org">Aspen Group</span></summary>
-        <div class="body">
-          <h4>Strategic leadership</h4>
-          <ul><li>Directed IT Infrastructure, Smart Services, and App/Web Development, playing a pivotal role in IPO readiness.</li>
-          <li>Developed a 3-year innovation roadmap, embedding transformation into culture, strategy, and operations.</li></ul>
-          <h4>Solution execution</h4>
-          <ul><li>Orchestrated the launch of in-house platforms, including a Resident app and an F&amp;B loyalty app, enhancing customer experience.</li>
+          <li><strong>Foundryx EcoHub:</strong> industry-wide ERP ecosystem improving cost control, lead conversion, design tooling and operations management. <a href="https://www.instagram.com/stories/highlights/18052058918667323/" target="_blank" rel="noopener">Instagram</a> · <a href="https://youtube.com/shorts/qlv8NGb_KVc" target="_blank" rel="noopener">YouTube</a></li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s-role" id="signature" data-title="Signature International Berhad" data-group="journey" tabindex="-1" aria-label="Director, Technology &amp; Innovation, Signature International Berhad">
+    <div class="wrap">
+      <div class="r-head reveal"><span class="when">Mar 2023 – Jul 2025</span><h2>Director, Technology &amp; Innovation</h2><span class="org">Signature International Berhad</span></div>
+      <div class="cols">
+        <div class="col reveal"><h3>Strategic leadership</h3><ul><li>Spearheaded enterprise-wide digital transformation at a publicly listed company with over 30 years of legacy.</li>
+          <li>Collaborated closely with C-suite leaders to drive buy-in for innovation initiatives and future-ready strategies.</li></ul></div>
+        <div class="col reveal"><h3>Solution execution</h3><ul><li>Integrated CRM and AI chat solutions to unify company-wide communication and customer engagement channels.</li>
+          <li>Embedded RPA and AI into core operations, introducing automation and data-driven intelligence across departments.</li></ul></div>
+        <div class="col reveal"><h3>Business impact</h3><ul><li>Strengthened the company's digital backbone with new cybersecurity implementations for long-term growth and compliance.</li>
+          <li>Set up Smart Factory infrastructure from the ground up in less than 3 months, setting a new benchmark for speed and efficiency, with cost savings of more than RM1 million.</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s-role" id="ijm" data-title="IJM Corporation" data-group="journey" tabindex="-1" aria-label="Senior Manager, Corporate Strategy &amp; Innovation, IJM Corporation">
+    <div class="wrap">
+      <div class="r-head reveal"><span class="when">Jan 2021 – Mar 2023</span><h2>Senior Manager, Corporate Strategy &amp; Innovation</h2><span class="org">IJM Corporation</span></div>
+      <div class="cols">
+        <div class="col reveal"><h3>Strategic leadership</h3><ul><li>Led group-wide innovation initiatives across 5 major divisions within a leading conglomerate.</li>
+          <li>Developed a 3-year innovation roadmap, embedding transformation into culture, strategy, and operations.</li></ul></div>
+        <div class="col reveal"><h3>Solution execution</h3><ul><li>Introduced RPA-powered sustainability solutions and piloted blockchain-based smart contracts.</li>
+          <li>Developed and piloted digital solutions, including a smart highway app to improve congestion and safety.</li></ul></div>
+        <div class="col reveal"><h3>Business impact</h3><ul><li>Completed M&amp;A due diligence and post-merger integration to drive synergistic business growth.</li>
+          <li>Elevated innovation maturity across business units through cross-functional collaboration with leadership.</li></ul></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s-role" id="aspen" data-title="Aspen Group" data-group="journey" tabindex="-1" aria-label="Deputy Chief Information Officer, Aspen Group">
+    <div class="wrap">
+      <div class="r-head reveal"><span class="when">Jan 2017 – Jan 2021</span><h2>Deputy Chief Information Officer</h2><span class="org">Aspen Group</span></div>
+      <div class="cols">
+        <div class="col reveal"><h3>Strategic leadership</h3><ul><li>Directed IT Infrastructure, Smart Services, and App/Web Development, playing a pivotal role in IPO readiness.</li>
+          <li>Developed a 3-year innovation roadmap, embedding transformation into culture, strategy, and operations.</li></ul></div>
+        <div class="col reveal"><h3>Solution execution</h3><ul><li>Orchestrated the launch of in-house platforms, including a Resident app and an F&amp;B loyalty app, enhancing customer experience.</li>
           <li>Developed a streamlined key handover app that delivered 600 units in just 4 days.</li>
-          <li>Introduced business intelligence tools to support data-driven sales and lead analytics.</li></ul>
-          <h4>Business impact</h4>
-          <ul><li>Organizing lead for the Smarter Hackathon, officiated by the former Penang Chief Minister. <a href="https://www.facebook.com/aspenredefineliving/photos/a.809453259257884/812104078992802" target="_blank" rel="noopener">Facebook</a></li>
+          <li>Introduced business intelligence tools to support data-driven sales and lead analytics.</li></ul></div>
+        <div class="col reveal"><h3>Business impact</h3><ul><li>Organizing lead for the Smarter Hackathon, officiated by the former Penang Chief Minister. <a href="https://www.facebook.com/aspenredefineliving/photos/a.809453259257884/812104078992802" target="_blank" rel="noopener">Facebook</a></li>
           <li>Speaker and industry panelist at Singapore PropTech Asia, strengthening brand and partnerships. <a href="https://www.facebook.com/aspenredefineliving/posts/1210239552512584" target="_blank" rel="noopener">Facebook</a></li>
           <li>Chairman of the Aspen Group Event Committee. <a href="https://www.facebook.com/myaspengroup/videos/842383825964827/" target="_blank" rel="noopener">Video</a></li>
-          <li>Contribution tribute to Aspen Group. <a href="https://www.facebook.com/myaspengroup/videos/807844819418728/" target="_blank" rel="noopener">Video</a></li></ul>
-        </div>
-      </details>
-    </li>
-    <li class="reveal compact"><span class="when">Jul 2013 – Jan 2017</span><span class="role">Cyber Security Engineer</span><span class="org">IHS Markit</span></li>
-    <li class="reveal compact"><span class="when">Aug 2010 – Jul 2013</span><span class="role">Server Engineer</span><span class="org">Intel Corporation</span></li>
-    <li class="reveal compact"><span class="when">Jul 2009 – Aug 2010</span><span class="role">Field Service Engineer</span><span class="org">Ricoh Malaysia</span></li>
-    <li class="reveal compact"><span class="when">Jun 2008 – Jul 2009</span><span class="role">System Admin / Web Developer</span><span class="org">Echo Broadband</span></li>
-  </ol>
-</section>
+          <li>Contribution tribute to Aspen Group. <a href="https://www.facebook.com/myaspengroup/videos/807844819418728/" target="_blank" rel="noopener">Video</a></li></ul></div>
+      </div>
+    </div>
+  </section>
 
-<!-- SKILLS -->
-<section id="skills" class="section">
+  <section class="screen" id="skills" data-title="Core competencies" tabindex="-1" aria-label="Core competencies">
+    <div class="wrap">
   <h2 class="reveal">Core competencies</h2>
   <ul class="chips reveal">
     <li>Corporate Innovation Strategy</li><li>Enterprise Transformation Roadmap</li><li>Technology &amp; Organizational Change Management</li><li>Business Intelligence &amp; Analytics</li><li>Executive Leadership Development</li><li>Post-Merger Business Integration</li><li>Cross-functional Collaboration</li><li>Technology Risk &amp; Compliance</li><li>RPA &amp; AI Process Integration</li><li>Smart Factory Infrastructure</li>
   </ul>
 
+    </div>
+  </section>
+
+  <section class="screen" id="tech" data-title="Technical skills" data-group="skills" tabindex="-1" aria-label="Technical skills">
+    <div class="wrap">
   <h2 class="reveal">Technical skills</h2>
   <div class="tabs reveal" role="tablist" aria-label="Technical skill areas">
     <button role="tab" id="t1" aria-controls="p1" aria-selected="true">IT Infrastructure &amp; Software</button>
@@ -203,13 +210,14 @@
   <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden><ul class="chips small">
     <li>IFTTT</li><li>Hubitat</li><li>Samsung SmartThings</li><li>Broadlink</li><li>eWeLink</li><li>Smart Life / Tuya</li><li>Xiaomi Ecosystem</li><li>Sonoff</li><li>Zigbee / Z-Wave</li><li>HomeMate</li><li>Philips Hue</li><li>Automate</li><li>Alexa</li><li>Google Home</li><li>LPR, people-counting &amp; facial recognition cameras</li><li>Drone surveillance</li><li>Door access (NFC, QR, MIFARE)</li>
   </ul></div>
-</section>
+    </div>
+  </section>
 
-<!-- GALLERY -->
-<section id="gallery" class="section">
-  <h2 class="reveal">Moments on stage</h2>
-  <p class="lead reveal">Keynotes, panels, launches and awards. Select a photo to enlarge.</p>
-  <div class="gallery">
+  <section class="screen s-moments" id="moments" data-title="Moments" tabindex="-1" aria-labelledby="h-moments">
+    <div class="wrap">
+      <h2 class="reveal" id="h-moments">Moments on stage</h2>
+      <p class="lead reveal">Keynotes, panels, launches and awards. Select a photo to enlarge.</p>
+      <div class="gallery">
     <button class="g wide reveal"><img src="assets/img/hello-kay.webp" width="912" height="579" loading="lazy" alt="Kay opening a keynote at PropTech Asia with a Hello, I am Kay slide"></button>
     <button class="g reveal"><img src="assets/img/proptech-panel.webp" width="1200" height="800" loading="lazy" alt="Kay as a panelist at PropTech Asia"></button>
     <button class="g reveal"><img src="assets/img/hackathon.webp" width="587" height="391" loading="lazy" alt="Smarter Hackathon champions on stage"></button>
@@ -221,8 +229,31 @@
     <button class="g span2 reveal"><img src="assets/img/work-redefined.webp" width="1200" height="799" loading="lazy" alt="Kay in a fireside chat on a Work Redefined stage"></button>
     <button class="g reveal"><img src="assets/img/terragraph-launch.webp" width="1060" height="812" loading="lazy" alt="Kay with guests at a launch event"></button>
     <button class="g reveal"><img src="assets/img/business-consultants.webp" width="335" height="223" loading="lazy" alt="Kay speaking at a podium about business consultants"></button>
-  </div>
-  <dialog id="lightbox" aria-label="Enlarged photo">
+      </div>
+    </div>
+  </section>
+
+  <section class="screen s-contact" id="contact" data-title="Contact" tabindex="-1" aria-labelledby="h-contact">
+    <div class="wrap contact">
+      <h2 class="reveal" id="h-contact">Let's connect the dots together</h2>
+      <p class="lead reveal">Open to conversations on digital transformation, AI adoption and innovation partnerships.</p>
+      <div class="contact-grid reveal">
+    <a class="card" href="https://api.whatsapp.com/send/?phone=601664872585" target="_blank" rel="noopener"><span>WhatsApp / Call</span><strong>+6016 487 2585</strong></a>
+    <a class="card" href="mailto:kaychoonyip@gmail.com"><span>Email</span><strong>kaychoonyip@gmail.com</strong></a>
+    <a class="card" href="https://www.linkedin.com/in/choon-yip-kay-7623ba53/" target="_blank" rel="noopener"><span>LinkedIn</span><strong>Kay Choon Yip</strong></a>
+      </div>
+      <p class="copy reveal">© <span id="year">2026</span> Kay Choon Yip</p>
+    </div>
+  </section>
+</main>
+
+<nav class="pager" aria-label="Screens">
+  <button type="button" id="prevScreen" aria-label="Previous screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8l-6 6 1.4 1.4 4.6-4.6 4.6 4.6L18 14z"/></svg></button>
+  <p class="pg-label" aria-live="polite"><b id="pgTitle">Home</b><span id="pgCount">1 / 12</span></p>
+  <button type="button" id="nextScreen" aria-label="Next screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 16l6-6-1.4-1.4-4.6 4.6-4.6-4.6L6 10z"/></svg></button>
+</nav>
+
+<dialog id="lightbox" aria-label="Enlarged photo">
     <img alt="">
     <p class="caption"></p>
     <div class="lb-nav">
@@ -231,19 +262,6 @@
       <button data-step="1" aria-label="Next photo">›</button>
     </div>
   </dialog>
-</section>
-
-<!-- CONTACT -->
-<section id="contact" class="section contact reveal">
-  <h2>Let's connect the dots together</h2>
-  <p class="lead">Open to conversations on digital transformation, AI adoption and innovation partnerships.</p>
-  <div class="contact-grid">
-    <a class="card" href="https://api.whatsapp.com/send/?phone=601664872585" target="_blank" rel="noopener"><span>WhatsApp / Call</span><strong>+6016 487 2585</strong></a>
-    <a class="card" href="mailto:kaychoonyip@gmail.com"><span>Email</span><strong>kaychoonyip@gmail.com</strong></a>
-    <a class="card" href="https://www.linkedin.com/in/choon-yip-kay-7623ba53/" target="_blank" rel="noopener"><span>LinkedIn</span><strong>Kay Choon Yip</strong></a>
-  </div>
-</section>
-</main>
 
 <!-- INTRO: full-screen animated introduction with voiceover. Each scene's data-say is spoken and captioned. -->
 <dialog id="intro" class="intro" aria-label="Kay's introduction">
@@ -305,7 +323,7 @@
       <p class="a big" style="--d:3.4s">Let's connect the dots together.</p>
       <div class="a cta" style="--d:4.4s">
         <button class="btn" type="button" data-goto="#contact">Get in touch</button>
-        <button class="btn btn-ghost" type="button" data-goto="#experience">Explore my journey</button>
+        <button class="btn btn-ghost" type="button" data-goto="#journey">Explore my journey</button>
         <button class="btn btn-ghost" type="button" id="iReplay">Replay</button>
       </div>
     </section>
@@ -323,7 +341,6 @@
 
 <div class="warp" aria-hidden="true">My journey</div>
 
-<footer>© <span id="year">2026</span> Kay Choon Yip</footer>
 <script src="assets/script.js"></script>
 </body>
 </html>

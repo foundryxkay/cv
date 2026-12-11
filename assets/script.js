@@ -2,16 +2,119 @@ document.documentElement.classList.add('js');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.getElementById('year').textContent = new Date().getFullYear();
 
-// Scroll progress bar
+// ---------- Deck: one screen at a time, no page scrolling ----------
+// Move with the wheel, a swipe, arrow/Page keys, the pager, the nav or any link to a screen id (#values, #journey ...).
+// A screen taller than the viewport scrolls inside itself first, then hands over to the next screen.
+const deck = document.querySelector('.deck');
+const screens = [...deck.querySelectorAll('.screen')];
+const onEnter = {}; // screen id -> function run each time that screen opens
+const navLinks = [...document.querySelectorAll('.nav nav a')];
+const pgTitle = document.getElementById('pgTitle');
+const pgCount = document.getElementById('pgCount');
+const prevBtn = document.getElementById('prevScreen');
+const nextBtn = document.getElementById('nextScreen');
 const bar = document.getElementById('progress');
-const onScroll = () => {
-  const max = document.documentElement.scrollHeight - innerHeight;
-  bar.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-};
-addEventListener('scroll', onScroll, { passive: true });
-onScroll();
+let at = -1;
 
-// Reveal on scroll + count-up numbers
+screens.forEach(sc => sc.querySelectorAll('.reveal').forEach((el, i) => el.style.setProperty('--d', `${0.12 + i * 0.07}s`)));
+
+const go = i => {
+  i = Math.max(0, Math.min(i, screens.length - 1));
+  if (i === at) return;
+  deck.style.setProperty('--dir', i > at ? 1 : -1);
+  void deck.offsetWidth; // apply the direction before the classes change, so the slide starts from the right side
+  const old = screens[at];
+  if (old) {
+    old.classList.replace('on', 'leave');
+    old.inert = true;
+    setTimeout(() => old.classList.remove('leave'), 700);
+  }
+  at = i;
+  const sc = screens[i];
+  sc.classList.remove('leave');
+  sc.scrollTop = 0;
+  sc.inert = false;
+  sc.classList.add('on');
+  sc.focus({ preventScroll: true });
+  const group = sc.dataset.group || sc.id;
+  navLinks.forEach(a => a.classList.toggle('active', a.hash === '#' + group));
+  pgTitle.textContent = sc.dataset.title;
+  pgCount.textContent = `${i + 1} / ${screens.length}`;
+  prevBtn.disabled = i === 0;
+  nextBtn.disabled = i === screens.length - 1;
+  bar.style.transform = `scaleX(${i / (screens.length - 1)})`;
+  history.replaceState(null, '', '#' + sc.id);
+  onEnter[sc.id]?.();
+};
+const goTo = id => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i); };
+const step = d => go(at + d);
+screens.forEach(sc => { sc.inert = true; });
+// the browser's own jump-to-anchor (and focus) can still scroll a clipped container: keep the deck and page pinned
+deck.addEventListener('scroll', () => { deck.scrollTop = 0; deck.scrollLeft = 0; });
+addEventListener('scroll', () => scrollTo(0, 0));
+
+prevBtn.addEventListener('click', () => step(-1));
+nextBtn.addEventListener('click', () => step(1));
+
+// links and buttons that point at a screen
+document.addEventListener('click', e => {
+  const el = e.target.closest('a[href^="#"], [data-goto]');
+  if (!el) return;
+  const id = (el.dataset.goto || el.getAttribute('href')).slice(1);
+  if (!screens.some(sc => sc.id === id)) return;
+  e.preventDefault();
+  el.closest('dialog[open]')?.close();
+  goTo(id);
+});
+addEventListener('hashchange', () => goTo(location.hash.slice(1)));
+
+const busy = () => document.querySelector('dialog[open]');
+const canScroll = (sc, d) => sc.scrollHeight - sc.clientHeight > 2 &&
+  (d > 0 ? sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2 : sc.scrollTop > 2);
+
+document.addEventListener('keydown', e => {
+  if (busy() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('[role="tablist"], .col-tabs, input, textarea')) return;
+  const d = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key];
+  if (e.key === 'Home') { e.preventDefault(); return go(0); }
+  if (e.key === 'End') { e.preventDefault(); return go(screens.length - 1); }
+  if (!d) return;
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && canScroll(screens[at], d)) return; // let the screen scroll first
+  e.preventDefault();
+  step(d);
+});
+
+// wheel / trackpad: one gesture moves one screen; trackpad momentum keeps the lock alive until it dies down
+let lockUntil = 0, acc = 0, lastWheel = 0;
+deck.addEventListener('wheel', e => {
+  if (busy() || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+  const now = performance.now();
+  if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 200); return; }
+  const d = Math.sign(e.deltaY);
+  if (canScroll(screens[at], d)) return;
+  if (now - lastWheel > 300) acc = 0;
+  lastWheel = now;
+  acc += e.deltaY;
+  if (Math.abs(acc) < 40) return;
+  acc = 0;
+  lockUntil = now + 800;
+  step(d);
+}, { passive: true });
+
+// touch: a clear vertical swipe moves one screen, unless the screen still has its own scrolling to do
+let touch = null;
+deck.addEventListener('touchstart', e => {
+  const t = e.touches[0], sc = screens[at];
+  touch = { x: t.clientX, y: t.clientY, down: canScroll(sc, 1), up: canScroll(sc, -1) };
+}, { passive: true });
+deck.addEventListener('touchend', e => {
+  if (!touch || busy()) return;
+  const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = touch.y - t.clientY;
+  const d = Math.sign(dy);
+  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3 && !(d > 0 ? touch.down : touch.up)) step(d);
+  touch = null;
+}, { passive: true });
+
+// count-up numbers on the home screen, the first time it opens
 const countUp = el => {
   const end = +el.dataset.count, t0 = performance.now(), dur = 1400;
   const tick = t => {
@@ -21,20 +124,44 @@ const countUp = el => {
   };
   requestAnimationFrame(tick);
 };
-const io = new IntersectionObserver(entries => entries.forEach(e => {
-  if (!e.isIntersecting) return;
-  e.target.classList.add('in');
-  if (!reduce) e.target.querySelectorAll('[data-count]').forEach(countUp);
-  io.unobserve(e.target);
-}), { threshold: 0.12 });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+onEnter.home = () => {
+  if (!reduce) document.querySelectorAll('[data-count]').forEach(countUp);
+  onEnter.home = null;
+};
 
-// Highlight current section in nav
-const links = [...document.querySelectorAll('.nav nav a[href^="#"]')];
-const spy = new IntersectionObserver(entries => entries.forEach(e => {
-  if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.hash === '#' + e.target.id));
-}), { rootMargin: '-45% 0px -50% 0px' });
-document.querySelectorAll('main section[id]').forEach(s => spy.observe(s));
+// values on phones: tap a tile to open it (one at a time); on wider screens every card is simply open
+{
+  const cards = [...document.querySelectorAll('.value')];
+  const phone = matchMedia('(max-width: 760px)');
+  const open = c => cards.forEach(x => { x.classList.toggle('open', x === c); if (phone.matches) x.setAttribute('aria-expanded', x === c); });
+  const setup = () => cards.forEach(c => {
+    if (phone.matches) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', c.classList.contains('open')); }
+    else { c.removeAttribute('role'); c.removeAttribute('tabindex'); c.removeAttribute('aria-expanded'); }
+  });
+  cards.forEach(c => {
+    c.addEventListener('click', e => { if (phone.matches && !e.target.closest('a')) open(c); });
+    c.addEventListener('keydown', e => { if (phone.matches && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(c); } });
+  });
+  open(cards[0]);
+  setup();
+  phone.addEventListener('change', setup);
+}
+
+// role screens on phones: one column (Strategy / Execution / Impact) at a time behind small tabs
+document.querySelectorAll('.cols').forEach(cols => {
+  const parts = [...cols.querySelectorAll('.col')];
+  const tabsEl = document.createElement('div');
+  tabsEl.className = 'col-tabs';
+  tabsEl.setAttribute('role', 'tablist');
+  tabsEl.innerHTML = parts.map((c, k) => `<button type="button" role="tab" aria-selected="${k === 0}">${c.querySelector('h3').textContent}</button>`).join('');
+  cols.before(tabsEl);
+  const pick = k => {
+    parts.forEach((c, j) => c.classList.toggle('shown', j === k));
+    [...tabsEl.children].forEach((b, j) => b.setAttribute('aria-selected', j === k));
+  };
+  [...tabsEl.children].forEach((b, k) => b.addEventListener('click', () => pick(k)));
+  pick(0);
+});
 
 // Skill tabs (WAI-ARIA tabs pattern, arrow keys move between tabs)
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -150,13 +277,9 @@ box.addEventListener('keydown', e => {
     muteBtn.setAttribute('aria-pressed', audio.muted);
     muteBtn.setAttribute('aria-label', audio.muted ? 'Unmute voiceover' : 'Mute voiceover');
   });
-  intro.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => {
-    intro.close();
-    document.querySelector(b.dataset.goto).scrollIntoView();
-  }));
 }
 
-// Career climb: replays the timeline below as a rising staircase, one step per role, read from the timeline itself.
+// Career climb: replays the journey list as a rising staircase, one step per role, read from the list itself.
 // Shows the finished climb by default (no JS, reduced motion); play() animates it from 2008.
 // "See my journey" sweeps a full-screen panel over the page, lands on Experience, then plays the climb.
 {
@@ -226,16 +349,20 @@ box.addEventListener('keydown', e => {
     raf = requestAnimationFrame(frame);
   };
   document.getElementById('climbReplay').addEventListener('click', play);
+  let wait = 0;
+  onEnter.journey = () => { clearTimeout(wait); wait = setTimeout(play, 550); }; // start once the screen has slid in
 
   const warp = document.querySelector('.warp');
   const sweep = 'cubic-bezier(.7,0,.3,1)';
   document.getElementById('seeJourney').addEventListener('click', async e => {
     e.preventDefault();
-    const jump = () => document.getElementById('experience').scrollIntoView({ behavior: 'instant' });
-    if (reduce) return jump(); // no sweep or climb animation under reduced motion
+    e.stopPropagation(); // handled here, not by the deck's link handler
+    if (reduce) return goTo('journey');
     await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
-    jump();
+    goTo('journey');
     await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
-    play();
   });
 }
+
+// open the screen named in the address (#journey ...), else home
+go(Math.max(0, screens.findIndex(sc => '#' + sc.id === location.hash)));
