@@ -18,33 +18,50 @@ let at = -1;
 
 screens.forEach(sc => sc.querySelectorAll('.reveal').forEach((el, i) => el.style.setProperty('--d', `${0.12 + i * 0.07}s`)));
 
+// Morph: with View Transitions the browser snapshots both screens, then the shared parts (a screen title, or a
+// timeline card and the role header it opens) move and resize into each other while the rest dissolves.
+// Pairs of [old element, new element] that morph into each other, by view-transition-name.
+const morphPairs = (from, to) => {
+  const card = (j, r) => [['card', j.querySelector(`a.r-link[href="#${r.id}"]`), r.querySelector('.r-head')],
+    ['title', j.querySelector(`a.r-link[href="#${r.id}"] .role`), r.querySelector('.r-head h2')]];
+  if (from.id === 'journey' && to.matches('.s-role')) return card(from, to);
+  if (to.id === 'journey' && from.matches('.s-role')) return card(to, from).map(([n, a, b]) => [n, b, a]);
+  return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')]];
+};
+const name = (el, n) => { if (el) el.style.viewTransitionName = n; };
+let vtRun = 0;
 const go = i => {
   i = Math.max(0, Math.min(i, screens.length - 1));
   if (i === at) return;
-  deck.style.setProperty('--dir', i > at ? 1 : -1);
-  void deck.offsetWidth; // apply the direction before the classes change, so the slide starts from the right side
-  const old = screens[at];
-  if (old) {
-    old.classList.replace('on', 'leave');
-    old.inert = true;
-    setTimeout(() => old.classList.remove('leave'), 900);
-  }
-  at = i;
-  const sc = screens[i];
-  sc.classList.remove('leave');
-  sc.scrollTop = 0;
-  sc.inert = false;
-  sc.classList.add('on');
-  sc.focus({ preventScroll: true });
-  const group = sc.dataset.group || sc.id;
-  navLinks.forEach(a => a.classList.toggle('active', a.hash === '#' + group));
-  pgTitle.textContent = sc.dataset.title;
-  pgCount.textContent = `${i + 1} / ${screens.length}`;
-  prevBtn.disabled = i === 0;
-  nextBtn.disabled = i === screens.length - 1;
-  bar.style.transform = `scaleX(${i / (screens.length - 1)})`;
-  history.replaceState(null, '', '#' + sc.id);
-  onEnter[sc.id]?.();
+  const old = screens[at], sc = screens[i];
+  const swap = () => {
+    if (old) { old.classList.remove('on'); old.inert = true; }
+    at = i;
+    sc.scrollTop = 0;
+    sc.inert = false;
+    sc.classList.add('on');
+    sc.focus({ preventScroll: true });
+    const group = sc.dataset.group || sc.id;
+    navLinks.forEach(a => a.classList.toggle('active', a.hash === '#' + group));
+    pgTitle.textContent = sc.dataset.title;
+    pgCount.textContent = `${i + 1} / ${screens.length}`;
+    prevBtn.disabled = i === 0;
+    nextBtn.disabled = i === screens.length - 1;
+    bar.style.transform = `scaleX(${i / (screens.length - 1)})`;
+    history.replaceState(null, '', '#' + sc.id);
+    onEnter[sc.id]?.();
+  };
+  if (!old || !document.startViewTransition) return swap(); // first paint, or a browser without View Transitions
+  const pairs = morphPairs(old, sc), run = ++vtRun, root = document.documentElement;
+  pairs.forEach(([n, a]) => name(a, n));
+  root.classList.add('vt'); // CSS transitions off while the browser animates the snapshots
+  document.startViewTransition(() => {
+    pairs.forEach(([n, a, b]) => { name(a, ''); name(b, n); });
+    swap();
+  }).finished.finally(() => {
+    pairs.forEach(([, , b]) => name(b, ''));
+    if (run === vtRun) root.classList.remove('vt');
+  });
 };
 const goTo = id => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i); };
 const step = d => go(at + d);
@@ -349,15 +366,15 @@ box.addEventListener('keydown', e => {
     raf = requestAnimationFrame(frame);
   };
   document.getElementById('climbReplay').addEventListener('click', () => play(true));
-  let wait = 0;
-  onEnter.journey = () => { clearTimeout(wait); wait = setTimeout(play, 550); }; // start once the screen has slid in
+  let wait = 0, asked = false; // asked: opened via See my journey, so play even with reduced motion
+  onEnter.journey = () => { const f = asked; asked = false; clearTimeout(wait); wait = setTimeout(() => play(f), 550); }; // start once the morph settles
 
   const warp = document.querySelector('.warp');
   const sweep = 'cubic-bezier(.7,0,.3,1)';
   document.getElementById('seeJourney').addEventListener('click', async e => {
     e.preventDefault();
     e.stopPropagation(); // handled here, not by the deck's link handler
-    if (reduce) { goTo('journey'); clearTimeout(wait); wait = setTimeout(() => play(true), 550); return; }
+    if (reduce) { asked = true; return goTo('journey'); }
     await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
     goTo('journey');
     await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;

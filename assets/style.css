@@ -285,19 +285,25 @@ dialog.intro::backdrop { background: var(--bg); }
 .js .deck { position: fixed; inset: 68px 0 0; overflow: hidden; }
 .js .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
   padding: clamp(12px, 3vh, 40px) clamp(16px, 4vw, 48px) 92px; visibility: hidden;
-  background: var(--bg) url(img/bg.webp) center / cover; translate: 0 calc(var(--dir, 1) * 100%); }
+  background: var(--bg) url(img/bg.webp) center / cover; opacity: 0; }
 .js .screen:focus { outline: none; }
+.js .screen.on { visibility: visible; opacity: 1; z-index: 2; transition: opacity .5s ease, visibility 0s; } /* fade: only for browsers without View Transitions */
 .js .wrap { width: 100%; max-width: 1160px; margin: auto; } /* auto margins centre it, and collapse when content is taller */
-/* transition: the next screen slides in over the current one, which sinks back, shrinks and fades like a card in a stack */
-.js .screen.on { visibility: visible; translate: 0 0; z-index: 2; box-shadow: 0 0 80px rgba(0, 0, 0, .6);
-  transition: translate .85s cubic-bezier(.7, 0, .2, 1), visibility 0s; }
-.js .screen.leave { visibility: visible; translate: 0 calc(var(--dir, 1) * -18%); scale: .9; opacity: 0; filter: brightness(.5);
-  z-index: 1; pointer-events: none; border-radius: 24px;
-  transition: translate .85s cubic-bezier(.7, 0, .2, 1), scale .85s cubic-bezier(.7, 0, .2, 1), opacity .7s ease .15s, filter .85s, visibility 0s .85s; }
+/* morph (View Transitions, see go() in script.js): the shared title or card moves and resizes into its new place,
+   everything else dissolves through a blur. Nav and pager are named so they stay put. */
+.js.vt .screen, .js.vt .screen.on, .js.vt .screen * { transition: none !important; }
+.nav { view-transition-name: nav; }
+.pager { view-transition-name: pager; }
+::view-transition-group(*) { animation-duration: .75s; animation-timing-function: cubic-bezier(.65, 0, .25, 1); }
+::view-transition-old(root) { animation: vt-out .45s ease both; }
+::view-transition-new(root) { animation: vt-in .7s cubic-bezier(.2, .8, .2, 1) .12s both; }
+::view-transition-old(title), ::view-transition-new(title) { height: 100%; width: auto; object-fit: contain; object-position: left center; }
+@keyframes vt-out { to { opacity: 0; scale: .97; filter: blur(10px); } }
+@keyframes vt-in { from { opacity: 0; scale: 1.03; filter: blur(10px); } }
+
 /* each screen's pieces arrive one after another (--d is set per element by the script) */
 .js .screen .reveal { opacity: 0; translate: 0 22px; }
 .js .screen.on .reveal { opacity: 1; translate: 0 0; transition: opacity .6s var(--ease) var(--d, 0s), translate .75s var(--ease) var(--d, 0s); }
-.js .screen.leave .reveal { opacity: 1; translate: 0 0; }
 
 .js .pager { position: fixed; z-index: 40; right: clamp(16px, 3vw, 40px); bottom: clamp(14px, 3vh, 28px); display: flex; align-items: center; gap: 6px;
   padding: 6px; border-radius: 999px; background: rgba(15, 22, 38, .92); border: 1px solid var(--border); backdrop-filter: blur(10px); }
@@ -489,10 +495,8 @@ dialog.intro::backdrop { background: var(--bg); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .js .screen, .js .screen .reveal { translate: none; }
-  /* reduced motion: screens cross-fade instead of sliding (more specific than the rule above, so it wins) */
-  .js .screen { opacity: 0; }
+  /* fallback fade stays (more specific than the rule above); the morph itself is not a CSS transition, so it still plays */
   .js .screen.on { opacity: 1; transition: opacity .5s ease, visibility 0s !important; }
-  .js .screen.leave { opacity: 0; scale: none; filter: none; transition: opacity .5s ease, visibility 0s .5s !important; }
 }
 
 @media print {
