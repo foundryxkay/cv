@@ -18,19 +18,16 @@ let at = -1;
 
 screens.forEach(sc => sc.querySelectorAll('.reveal').forEach((el, i) => el.style.setProperty('--d', `${0.12 + i * 0.07}s`)));
 
-// Morph: with View Transitions the browser snapshots both screens, then the shared parts (a screen title, or a
-// timeline card and the role header it opens) move and resize into each other while the rest dissolves.
-// Pairs of [old element, new element] that morph into each other, by view-transition-name.
+// Morph: with View Transitions the browser snapshots both screens, then the shared parts move and resize into
+// each other while the rest dissolves: the screen titles, and the cards (card k on one screen becomes card k on the next).
+const CARDS = '.stat, .value, .about-img, .checks li, .jrow, .sk-card, .contact-grid .card';
 const morphPairs = (from, to) => {
-  const card = (j, r) => [['card', j.querySelector(`a.r-link[href="#${r.id}"]`), r.querySelector('.r-head')],
-    ['title', j.querySelector(`a.r-link[href="#${r.id}"] .role`), r.querySelector('.r-head h2')]];
-  if (from.id === 'journey' && to.matches('.s-role')) return card(from, to);
-  if (to.id === 'journey' && from.matches('.s-role')) return card(to, from).map(([n, a, b]) => [n, b, a]);
-  return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')]];
+  const a = [...from.querySelectorAll(CARDS)], b = [...to.querySelectorAll(CARDS)];
+  return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')], ...b.slice(0, a.length).map((el, k) => [`card${k}`, a[k], el])];
 };
 const name = (el, n) => { if (el) el.style.viewTransitionName = n; };
 let vtRun = 0;
-const go = i => {
+const go = (i, plain) => {
   i = Math.max(0, Math.min(i, screens.length - 1));
   if (i === at) return;
   const old = screens[at], sc = screens[i];
@@ -51,7 +48,7 @@ const go = i => {
     history.replaceState(null, '', '#' + sc.id);
     onEnter[sc.id]?.();
   };
-  if (!old || !document.startViewTransition) return swap(); // first paint, or a browser without View Transitions
+  if (!old || plain || !document.startViewTransition) return swap(); // first paint, a covered change, or no View Transitions
   const pairs = morphPairs(old, sc), run = ++vtRun, root = document.documentElement;
   pairs.forEach(([n, a]) => name(a, n));
   root.classList.add('vt'); // CSS transitions off while the browser animates the snapshots
@@ -63,7 +60,7 @@ const go = i => {
     if (run === vtRun) root.classList.remove('vt');
   });
 };
-const goTo = id => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i); };
+const goTo = (id, plain) => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i, plain); };
 const step = d => go(at + d);
 screens.forEach(sc => { sc.inert = true; });
 // the browser's own jump-to-anchor (and focus) can still scroll a clipped container: keep the deck and page pinned
@@ -108,6 +105,8 @@ deck.addEventListener('wheel', e => {
   if (now < lockUntil) { lockUntil = Math.max(lockUntil, now + 200); return; }
   const d = Math.sign(e.deltaY);
   if (canScroll(screens[at], d)) return;
+  const gal = e.target.closest('.gallery'); // the collage scrolls sideways before the screen changes
+  if (gal && (d > 0 ? gal.scrollLeft + gal.clientWidth < gal.scrollWidth - 2 : gal.scrollLeft > 2)) { gal.scrollLeft += e.deltaY; return; }
   if (now - lastWheel > 300) acc = 0;
   lastWheel = now;
   acc += e.deltaY;
@@ -164,9 +163,9 @@ onEnter.home = () => {
   phone.addEventListener('change', setup);
 }
 
-// role screens on phones: one column (Strategy / Execution / Impact) at a time behind small tabs
-document.querySelectorAll('.cols').forEach(cols => {
-  const parts = [...cols.querySelectorAll('.col')];
+// phones: a journey row's columns (Strategy / Execution / Impact), and the two skills cards, one at a time behind small tabs
+document.querySelectorAll('.cols, .sk-grid').forEach(cols => {
+  const parts = [...cols.children];
   const tabsEl = document.createElement('div');
   tabsEl.className = 'col-tabs';
   tabsEl.setAttribute('role', 'tablist');
@@ -181,7 +180,7 @@ document.querySelectorAll('.cols').forEach(cols => {
 });
 
 // Skill tabs (WAI-ARIA tabs pattern, arrow keys move between tabs)
-const tabs = [...document.querySelectorAll('[role="tab"]')];
+const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
 const select = tab => tabs.forEach(t => {
   const on = t === tab;
   t.setAttribute('aria-selected', on);
@@ -296,89 +295,65 @@ box.addEventListener('keydown', e => {
   });
 }
 
-// Career climb: replays the journey list as a rising staircase, one step per role, read from the list itself.
-// Shows the finished climb by default (no JS, reduced motion); play() animates it from 2008.
-// "See my journey" sweeps a full-screen panel over the page, lands on Experience, then plays the climb.
+// Journey rows: a row opens (morphing in place) to show that role's highlights; one open at a time.
+// Replay grows the rail from 2008 upward and lands each row in turn. "See my journey" sweeps a panel over the page and replays.
 {
-  const climb = document.getElementById('climb');
-  const chart = climb.querySelector('.c-chart');
-  const dot = climb.querySelector('.c-dot');
-  const yearEl = climb.querySelector('.c-year');
-  const roleEl = climb.querySelector('.c-role');
-  const MONTHS = 'JanFebMarAprMayJunJulAugSepOctNovDec';
-  const startYear = when => { const [, m, y] = when.match(/(\w{3}) (\d{4})/); return +y + MONTHS.indexOf(m) / 36; };
-  console.assert(Math.abs(startYear('Jul 2013 – Jan 2017') - 2013.5) < 1e-9, 'startYear parse');
-  const roles = [...document.querySelectorAll('.timeline > li')].reverse().map(li => ({
-    when: li.querySelector('.when').textContent,
-    title: li.querySelector('.role').textContent,
-    org: li.querySelector('.org').textContent,
-  })).map(r => ({ ...r, year: startYear(r.when), from: r.when.split(' – ')[0] }));
-  const Y0 = Math.floor(roles[0].year), Y1 = roles.at(-1).year + 1;
-  const x = y => (y - Y0) / (Y1 - Y0) * 100;
-  const h = i => (i + 1) / roles.length * 100;
-  chart.insertAdjacentHTML('beforeend', roles.map((r, i) => {
-    const right = i < roles.length - 1 ? x(roles[i + 1].year) : 100;
-    return `<div class="c-step" style="left:${x(r.year)}%;width:calc(${right - x(r.year)}% - 4px);height:${h(i)}%"><span>${Math.floor(r.year)}</span></div>`;
-  }).join(''));
-  const steps = [...chart.querySelectorAll('.c-step')];
-
-  let shown = -1, raf = 0;
-  const show = (year, i) => {
-    yearEl.textContent = Math.floor(year);
-    steps.forEach((s, k) => { s.classList.toggle('up', k <= i); s.classList.toggle('now', k === i); });
-    const next = Math.min(i + 1, roles.length - 1);
-    const f = next === i ? 0 : Math.min((year - roles[i].year) / (roles[next].year - roles[i].year), 1);
-    dot.style.left = x(year) + '%';
-    dot.style.bottom = h(i) + (h(next) - h(i)) * f + '%';
-    if (i === shown) return;
-    shown = i;
-    const r = roles[i];
-    roleEl.querySelector('.c-when').textContent = r.from;
-    roleEl.querySelector('.c-title').textContent = r.title;
-    roleEl.querySelector('.c-org').textContent = r.org;
-    roleEl.classList.remove('swap'); void roleEl.offsetWidth; roleEl.classList.add('swap'); // restart the slide-in
+  const list = document.getElementById('jrows');
+  const rows = [...list.querySelectorAll('.jrow:not(.early)')];
+  const root = document.documentElement;
+  const toggle = row => {
+    const open = !row.classList.contains('open');
+    const apply = () => rows.forEach(r => {
+      r.classList.toggle('open', r === row && open);
+      r.querySelector('.jr-head').setAttribute('aria-expanded', r === row && open);
+    });
+    if (!document.startViewTransition) return apply();
+    const all = [...list.children];
+    all.forEach((r, k) => { r.style.viewTransitionName = `jrow${k}`; });
+    root.classList.add('vt-rows'); // the rest of the page holds still (style.css)
+    document.startViewTransition(apply).finished.finally(() => {
+      all.forEach(r => { r.style.viewTransitionName = ''; });
+      root.classList.remove('vt-rows');
+      if (open) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   };
-  const finish = () => { cancelAnimationFrame(raf); show(roles.at(-1).year, roles.length - 1); climb.classList.add('done'); };
-  finish();
+  rows.forEach(r => r.querySelector('.jr-head').addEventListener('click', () => toggle(r)));
 
-  // Playhead: eases from role to role, landing on each one every HOP seconds.
-  const LEAD = .5, HOP = 1.5;
-  const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-  const play = force => {
-    if (reduce && !force) return finish(); // with reduced motion it only runs when asked for (Replay, See my journey)
-    cancelAnimationFrame(raf);
-    climb.classList.add('instant'); // snap back to 2008 without animating the finished state away
-    climb.classList.remove('done');
-    shown = -1;
-    show(roles[0].year, 0);
-    void climb.offsetWidth;
-    climb.classList.remove('instant');
-    const t0 = performance.now();
-    const frame = now => {
-      const t = (now - t0) / 1000 - LEAD;
-      if (t >= HOP * (roles.length - 1) + .3) return finish();
-      const seg = Math.max(0, Math.min(Math.floor(t / HOP), roles.length - 2));
-      const p = t < 0 ? 0 : ease(Math.min(t / HOP - seg, 1));
-      const year = roles[seg].year + (roles[seg + 1].year - roles[seg].year) * p;
-      show(year, p >= .999 ? seg + 1 : seg);
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-  };
-  document.getElementById('climbReplay').addEventListener('click', () => play(true));
-  let wait = 0, asked = false; // asked: opened via See my journey, so play even with reduced motion
-  onEnter.journey = () => { const f = asked; asked = false; clearTimeout(wait); wait = setTimeout(() => play(f), 550); }; // start once the morph settles
+  const replay = () => { list.classList.remove('play'); void list.offsetWidth; list.classList.add('play'); };
+  document.getElementById('jReplay').addEventListener('click', replay);
 
   const warp = document.querySelector('.warp');
   const sweep = 'cubic-bezier(.7,0,.3,1)';
   document.getElementById('seeJourney').addEventListener('click', async e => {
     e.preventDefault();
     e.stopPropagation(); // handled here, not by the deck's link handler
-    if (reduce) { asked = true; return goTo('journey'); }
-    await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
-    goTo('journey');
-    await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
+    if (!reduce) await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
+    goTo('journey', true); // no morph: the sweep covers the change, then the replay brings the rows in
+    replay();
+    if (!reduce) await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
   });
+}
+
+// Moments: each visit builds the collage one photo every 0.75s, scrolling sideways to keep the newest in view
+{
+  const gal = document.getElementById('gallery');
+  const items = [...gal.children];
+  let timer = 0;
+  onEnter.moments = () => {
+    clearInterval(timer);
+    items.forEach(g => g.classList.remove('in'));
+    gal.scrollLeft = 0;
+    let k = 0;
+    const next = () => {
+      const g = items[k++];
+      if (!g) return clearInterval(timer);
+      g.classList.add('in');
+      const over = g.offsetLeft + g.offsetWidth - gal.scrollLeft - gal.clientWidth;
+      if (over > 0) gal.scrollBy({ left: over + 12, behavior: 'smooth' });
+    };
+    next();
+    timer = setInterval(next, 750);
+  };
 }
 
 // open the screen named in the address (#journey ...), else home
