@@ -88,18 +88,6 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 @media (max-width: 860px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 
 /* Values */
-.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-.value { position: relative; background: rgba(15, 22, 38, .85); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 26px; transition: transform .25s var(--ease), border-color .25s, box-shadow .25s; overflow: hidden; }
-.value:hover { transform: translateY(-4px); border-color: var(--accent); box-shadow: 0 12px 40px -12px rgba(79, 157, 255, .45); }
-.v-num { font-size: .85rem; font-weight: 700; color: var(--accent); letter-spacing: .1em; }
-.value h3 { font-size: 1.25rem; margin-top: 8px; }
-.value ul { margin: 0; padding-left: 18px; color: var(--muted); }
-.value li + li { margin-top: 6px; }
-.quote { margin-top: 40px; text-align: center; font-size: clamp(1.15rem, 2.4vw, 1.5rem); font-style: italic; font-weight: 500; }
-.quote span { display: block; font-style: normal; font-weight: 700; color: var(--accent-2); margin-top: 6px; font-size: 1rem; }
-@media (max-width: 900px) { .values { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 600px) { .values { grid-template-columns: 1fr; } }
 
 /* About */
 .about { display: grid; grid-template-columns: 1fr 1.2fr; gap: 48px; align-items: center; }
@@ -110,7 +98,7 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; } }
 
 [hidden] { display: none !important; }
-/* Home: lines draw out from the portrait to six value chips (each opens Values); replayed on each visit by script.js */
+/* Home: six value chips around the portrait, drawn in on each visit (script.js), then lit one by one */
 .orbit { position: absolute; inset: 0; pointer-events: none; }
 .orbit > ul { list-style: none; margin: 0; padding: 0; }
 /* each value: a dot on the photo's edge, a short connector, then the chip; the lit chip expands into its description */
@@ -121,24 +109,24 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .orbit > ul > li::after { content: ""; position: absolute; top: 0; left: 0; width: 16px; height: 2px; translate: 0 -50%; transform-origin: left;
   background: var(--accent-2); opacity: .8; }
 .orbit > ul > .l::after { left: -16px; transform-origin: right; }
-.orbit > ul a { position: absolute; left: 16px; top: 0; translate: 0 -50%; pointer-events: auto; display: grid; width: max-content; white-space: nowrap;
-  padding: 6px 12px; border-radius: 16px; font-size: .82rem; color: var(--text); text-decoration: none; background: rgba(15, 22, 38, .92);
+.orbit > ul button { position: absolute; left: 16px; top: 0; translate: 0 -50%; pointer-events: auto; display: grid; width: max-content; white-space: nowrap;
+  padding: 6px 12px; border-radius: 16px; font: inherit; font-size: .82rem; text-align: left; cursor: pointer; color: var(--text); background: rgba(15, 22, 38, .92);
   border: 1px solid var(--accent); transition: width .5s var(--ease), padding .4s var(--ease), background .3s, box-shadow .3s, border-color .3s; }
-.orbit > ul > li.on:not(.l) a { left: calc(16px - var(--ox, 0px)); }
-.orbit > ul > .l a { left: auto; right: 16px; }
-.orbit > ul > .t a { translate: 0 -15px; }
-.orbit > ul > .b a { top: auto; bottom: 0; translate: 0 15px; }
+.orbit > ul > li.on:not(.l) button { left: calc(16px - var(--ox, 0px)); }
+.orbit > ul > .l button { left: auto; right: 16px; }
+.orbit > ul > .t button { translate: 0 -15px; }
+.orbit > ul > .b button { top: auto; bottom: 0; translate: 0 15px; }
 .orbit b { font-weight: 600; transition: color .3s; }
-.orbit > ul a:hover { border-color: var(--accent-2); }
+.orbit > ul button:hover { border-color: var(--accent-2); }
 .o-desc { contain: inline-size; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s var(--ease), opacity .35s; }
 .o-desc > span { overflow: hidden; }
 .o-desc ul { margin: 6px 0 0; padding-left: 16px; white-space: normal; font-size: .76rem; line-height: 1.4; color: #cdd6e6; }
-.orbit > ul > li.on a { width: var(--ow, 210px); padding: 10px 14px; background: rgba(7, 11, 20, .94); border-color: var(--accent-2); box-shadow: 0 0 26px rgba(79, 157, 255, .4); }
+.orbit > ul > li.on button { width: var(--ow, 210px); padding: 10px 14px; background: rgba(7, 11, 20, .94); border-color: var(--accent-2); box-shadow: 0 0 26px rgba(79, 157, 255, .4); }
 .orbit > ul > li.on b { color: var(--accent-2); }
 .orbit > ul > li.on .o-desc { grid-template-rows: 1fr; opacity: 1; transition-delay: .15s; }
 .orbit.go > ul > li::before { animation: o-pop .35s cubic-bezier(.34, 1.56, .64, 1) calc(.5s + var(--k) * .18s) both; }
 .orbit.go > ul > li::after { animation: o-line .35s ease calc(.7s + var(--k) * .18s) both; }
-.orbit.go > ul a { animation: o-in .5s var(--ease) calc(.85s + var(--k) * .18s) both; }
+.orbit.go > ul button { animation: o-in .5s var(--ease) calc(.85s + var(--k) * .18s) both; }
 @keyframes o-pop { from { scale: 0; } }
 @keyframes o-line { from { transform: scaleX(0); } }
 @keyframes o-in { from { opacity: 0; } }
@@ -361,9 +349,6 @@ dialog.intro::backdrop { background: var(--bg); }
 .js .hero { padding: 0; gap: clamp(16px, 4vw, 48px); }
 .js .hero-img img { max-height: 52vh; width: auto; }
 .js .stats { padding: 0; margin-top: clamp(16px, 4vh, 40px); }
-.js .values { gap: 14px; }
-.js .value { padding: clamp(14px, 2.4vh, 24px); }
-.js .quote { margin-top: clamp(16px, 3vh, 32px); }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .col { background: rgba(15, 22, 38, .88); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(14px, 2.2vh, 22px); }
 .col h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); margin: 0 0 8px; }
@@ -389,11 +374,6 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .stat { padding: 12px 16px; }
   .js .stat strong { font-size: 1.6rem; }
   .js .stat > span { font-size: .85rem; }
-  .js .v-num { font-size: .72rem; }
-  .js .value { padding: 12px 16px; }
-  .js .value h3 { font-size: 1.05rem; margin: 2px 0 4px; }
-  .js .value ul { font-size: .86rem; line-height: 1.45; }
-  .js .quote { margin-top: 12px; font-size: 1.1rem; }
   .js .about p, .js .checks li { font-size: .92rem; line-height: 1.5; }
   .js .about p { margin: 0 0 .6em; }
   .js .checks li { padding: 6px 12px; margin: 5px 0; }
@@ -424,29 +404,18 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .o-card { display: block; top: calc(100% + 4px); bottom: auto; width: calc(100vw - 32px); padding: 5px 10px; }
   .js .o-card h3 { font-size: .8rem; margin-bottom: 2px; }
   .js .o-card ul { font-size: .7rem; line-height: 1.3; }
-  .js .orbit > ul a { font-size: .64rem; padding: 3px 7px; }
+  .js .orbit > ul button { font-size: .64rem; padding: 3px 7px; }
   /* phones: the lit chip glows and its description shows in the card under the photo */
-  .js .orbit > ul > li.on a { width: max-content; padding: 3px 7px; background: var(--accent); }
+  .js .orbit > ul > li.on button { width: max-content; padding: 3px 7px; background: var(--accent); }
   .js .orbit > ul > li.on b { color: #04101f; }
   .js .o-desc { display: none; }
   .js .cta { gap: 8px; flex-wrap: nowrap; }
   .js .cta .btn { min-height: 44px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
   .js .cta .btn svg { width: 16px; }
-  .js .stats { gap: 8px; margin-top: 14px; }
-  .js .stat { padding: 8px 10px; }
-  .js .stat strong { font-size: 1.4rem; }
-  .js .stat > span { font-size: .78rem; line-height: 1.3; display: block; }
-  /* values */
-  .js .values { grid-template-columns: 1fr; gap: 6px; }
-  .js .value { padding: 6px 10px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; }
-  .js .value ul { grid-column: 1 / -1; }
-  .js .value:hover { transform: none; }
-  .js .v-num { font-size: .62rem; }
-  .js .value h3 { font-size: .88rem; margin: 0 0 2px; }
-  .js .value ul { font-size: .74rem; line-height: 1.32; padding-left: 14px; }
-  .js .value li + li { margin-top: 2px; }
-  .js .quote { font-size: .9rem; margin-top: 8px; }
-  .js .quote span { font-size: .8rem; margin-top: 2px; }
+  .js .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  .js .stat { padding: 6px 7px; }
+  .js .stat strong { font-size: 1rem; }
+  .js .stat > span { font-size: .62rem; line-height: 1.25; display: block; }
   /* about */
   .js .about p, .js .checks li { font-size: .9rem; line-height: 1.5; }
   .js .about p { margin: 0 0 8px; }
@@ -486,8 +455,31 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .chips { gap: 5px; }
   .js .tabs { gap: 6px; margin-bottom: 10px; flex-wrap: nowrap; }
   .js .tabs button { flex: 1; min-height: 40px; padding: 4px 6px; font-size: .74rem; line-height: 1.15; border-radius: 10px; }
+  /* phones: Journey and Skills sized to fit one screen */
+  .js .j-top { margin-bottom: 8px; gap: 8px; }
+  .js .j-top h2 { font-size: 1.05rem; white-space: nowrap; }
+  .js #jReplay { min-height: 34px; padding: 0 10px; font-size: .8rem; gap: 4px; }
+  .js #jReplay svg { width: 14px; }
+  .js .jrows { gap: 5px; }
+  .js .jr-main { grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-items: baseline; }
+  .js .jr-main .role { grid-column: 1 / -1; grid-row: 1; }
+  .js .jr-main .org::before { content: "· "; }
+  .js .jr-hl { margin-top: 1px; }
+  .js .early { padding: 6px 10px; }
+  .js .early-list { gap: 4px 10px; }
+  .js .early-list li { line-height: 1.2; }
+  .js .s-skills h2 { margin-bottom: 4px; }
+  .js .sk-card > h3 { margin-bottom: 6px; font-size: .72rem; }
+  .js .sk-card { padding: 8px 10px; }
+  .js .sk-card:first-child .chips { gap: 3px 12px; padding-left: 14px; list-style: disc; }
+  .js .sk-card:first-child .chips li { display: list-item; padding: 0; border: 0; background: none; border-radius: 0; font-size: .72rem; line-height: 1.3; }
+  .js .sk-card:first-child .chips li::marker { color: var(--accent); }
+  .js .tabs { margin-bottom: 8px; }
+  .js .tabs button { min-height: 34px; font-size: .66rem; line-height: 1.15; padding: 3px 4px; }
+  .js .chips.small li, .js .chips li { padding: 3px 7px; font-size: .68rem; }
+  .js .chips.small { gap: 4px; }
   /* moments */
-  .js .gallery { gap: 6px; grid-auto-columns: 54vw; height: calc(100dvh - 60px - 84px - 14px - 100px); }
+  .js .gallery { gap: 6px; grid-auto-columns: 54vw; height: calc(100dvh - 60px - 84px - 14px - 106px); }
   .js .lead { font-size: .9rem; }
   /* contact */
   .js .card { padding: 16px; }
@@ -503,12 +495,6 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .tagline { margin-bottom: 6px; }
   .js .stat strong { font-size: 1.2rem; }
   .js .stat > span { font-size: .72rem; }
-  .js .value h3 { font-size: .84rem; }
-  .js .value ul { font-size: .72rem; line-height: 1.3; }
-  .js .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .js .stat { padding: 6px 7px; }
-  .js .stat strong { font-size: 1rem; }
-  .js .stat > span { font-size: .62rem; line-height: 1.25; }
   .js .about p, .js .checks li { font-size: .8rem; line-height: 1.42; }
   .js .checks li { padding: 4px 8px; margin: 4px 0; }
   .js .col { padding: 10px 12px; }
@@ -528,8 +514,8 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .jrows.play::before { animation: j-rail 2.4s ease both !important; }
   .js .jrows.play .jrow { animation: j-in .6s ease calc(var(--i) * .5s) both !important; }
   .js .gallery .g { scale: none; rotate: none; transition: opacity .5s ease !important; }
-  .orbit.go > ul a, .orbit.go > ul > li::before, .orbit.go > ul > li::after { animation: o-in .5s ease calc(.6s + var(--k) * .18s) both !important; }
-  .orbit > ul a, .o-desc { transition: opacity .35s !important; }
+  .orbit.go > ul button, .orbit.go > ul > li::before, .orbit.go > ul > li::after { animation: o-in .5s ease calc(.6s + var(--k) * .18s) both !important; }
+  .orbit > ul button, .o-desc { transition: opacity .35s !important; }
   .js .s-about.on .w { animation: w-in .7s ease calc(.35s + var(--w) * 18ms) both !important; }
   .o-card { transition: opacity .4s !important; }
 }

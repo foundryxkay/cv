@@ -3,7 +3,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.getElementById('year').textContent = new Date().getFullYear();
 
 // ---------- Deck: one screen at a time, no page scrolling ----------
-// Move with the wheel, a swipe, arrow/Page keys, the pager, the nav or any link to a screen id (#values, #journey ...).
+// Move with the wheel, a swipe, arrow/Page keys, the pager, the nav or any link to a screen id (#about, #journey ...).
 // A screen taller than the viewport scrolls inside itself first, then hands over to the next screen.
 const deck = document.querySelector('.deck');
 const screens = [...deck.querySelectorAll('.screen')];
@@ -20,7 +20,7 @@ screens.forEach(sc => sc.querySelectorAll('.reveal').forEach((el, i) => el.style
 
 // Morph: with View Transitions the browser snapshots both screens, then the shared parts move and resize into
 // each other while the rest dissolves: the screen titles, and the cards (card k on one screen becomes card k on the next).
-const CARDS = '.stat, .value, .about-img, .checks li, .jrow, .sk-card, .contact-grid .card';
+const CARDS = '.stat, .about-img, .checks li, .jrow, .sk-card, .contact-grid .card';
 const morphPairs = (from, to) => {
   const a = [...from.querySelectorAll(CARDS)], b = [...to.querySelectorAll(CARDS)];
   return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')], ...b.slice(0, a.length).map((el, k) => [`card${k}`, a[k], el])];
@@ -142,17 +142,15 @@ const countUp = el => {
 };
 let counted = false;
 const orbit = document.querySelector('.orbit');
-const vals = [...document.querySelectorAll('.value')].map(v => [v.querySelector('h3').innerHTML, v.querySelector('ul').innerHTML]);
+const vals = [...orbit.querySelectorAll(':scope > ul > li')].map(li => [li.querySelector('b').innerHTML, li.querySelector('.o-desc ul').innerHTML]);
 const oCard = orbit.querySelector('.o-card'), oChips = [...orbit.querySelectorAll(':scope > ul > li')];
-// each chip carries its value's description (from the Values screen), shown when the chip is lit
-oChips.forEach((c, j) => c.firstElementChild.insertAdjacentHTML('beforeend', `<span class="o-desc"><span><ul>${vals[j][1]}</ul></span></span>`));
 let spotWait = 0, spotTimer = 0;
 const cycle = k => { // light value k now, then the next every 3.5s while Home is open
   clearInterval(spotTimer);
   spot(k);
   spotTimer = setInterval(() => (screens[at].id === 'home' ? spot(k = (k + 1) % vals.length) : clearInterval(spotTimer)), 3500);
 };
-oChips.forEach((c, j) => ['mouseenter', 'focusin'].forEach(t => c.addEventListener(t, () => { clearTimeout(spotWait); cycle(j); })));
+oChips.forEach((c, j) => ['mouseenter', 'focusin', 'click'].forEach(t => c.addEventListener(t, () => { clearTimeout(spotWait); cycle(j); })));
 // size a chip's expanded card to the free space beside it: up to the hero text on the left, up to the window edge on the right
 const heroText = [...document.querySelectorAll('.hero-text .eyebrow, .hero-text h1, .hero-text .tagline, .hero-text blockquote, .hero-text .cta > :not([hidden])')];
 const fit = li => {
@@ -170,7 +168,7 @@ const fit = li => {
 };
 const spot = k => { // k = -1 clears
   if (k >= 0 && !oChips[k].classList.contains('on')) fit(oChips[k]);
-  oChips.forEach((c, j) => c.classList.toggle('on', j === k));
+  oChips.forEach((c, j) => { c.classList.toggle('on', j === k); c.firstElementChild.setAttribute('aria-expanded', j === k); });
   oCard.classList.toggle('show', k >= 0);
   if (k < 0) return;
   [oCard.querySelector('h3').innerHTML, oCard.querySelector('ul').innerHTML] = vals[k];
@@ -390,6 +388,29 @@ box.addEventListener('keydown', e => {
     raf = requestAnimationFrame(frame);
   };
 }
+
+// Fit: a screen whose content is still taller than the window (short or narrow phones) shrinks just enough to fit,
+// down to 75%; below that it scrolls inside itself. Skills is measured with its tallest tab; Journey with its rows closed.
+const fitScreens = () => screens.forEach(sc => {
+  const wrap = sc.querySelector('.wrap');
+  if (sc.querySelector('.jrow.open')) return; // an opened row is meant to scroll
+  wrap.style.zoom = '';
+  const cs = getComputedStyle(sc);
+  const avail = sc.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const panels = [...sc.querySelectorAll('[role="tabpanel"]')];
+  const shown = panels.find(p => !p.hidden);
+  let need = 0;
+  (panels.length ? panels : [null]).forEach(p => {
+    panels.forEach(q => { q.hidden = q !== p; });
+    need = Math.max(need, wrap.offsetHeight);
+  });
+  panels.forEach(q => { q.hidden = q !== shown; });
+  if (need > avail + 1) wrap.style.zoom = Math.max(.75, Math.floor(avail / need * 100) / 100);
+});
+let fitWait = 0;
+addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(fitScreens, 150); });
+document.fonts.ready.then(fitScreens);
+fitScreens();
 
 // open the screen named in the address (#journey ...), else home
 go(Math.max(0, screens.findIndex(sc => '#' + sc.id === location.hash)));
