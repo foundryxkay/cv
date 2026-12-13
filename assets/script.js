@@ -87,7 +87,7 @@ const canScroll = (sc, d) => sc.scrollHeight - sc.clientHeight > 2 &&
   (d > 0 ? sc.scrollTop + sc.clientHeight < sc.scrollHeight - 2 : sc.scrollTop > 2);
 
 document.addEventListener('keydown', e => {
-  if (busy() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('[role="tablist"], .col-tabs, input, textarea')) return;
+  if (busy() || e.altKey || e.ctrlKey || e.metaKey || e.target.closest('[role="tablist"], input, textarea')) return;
   const d = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key];
   if (e.key === 'Home') { e.preventDefault(); return go(0); }
   if (e.key === 'End') { e.preventDefault(); return go(screens.length - 1); }
@@ -142,45 +142,49 @@ const countUp = el => {
 };
 let counted = false;
 const orbit = document.querySelector('.orbit');
+const vals = [...document.querySelectorAll('.value')].map(v => [v.querySelector('h3').innerHTML, v.querySelector('ul').innerHTML]);
+const oCard = orbit.querySelector('.o-card'), oChips = [...orbit.querySelectorAll(':scope > ul > li')], oLines = [...orbit.querySelectorAll('line')];
+let spotWait = 0, spotTimer = 0;
+const spot = k => { // k = -1 clears
+  oChips.forEach((c, j) => c.classList.toggle('on', j === k));
+  oLines.forEach((l, j) => l.classList.toggle('on', j === k));
+  oCard.classList.toggle('show', k >= 0);
+  if (k < 0) return;
+  [oCard.querySelector('h3').innerHTML, oCard.querySelector('ul').innerHTML] = vals[k];
+  oCard.classList.remove('swap'); void oCard.offsetWidth; oCard.classList.add('swap');
+};
 onEnter.home = () => {
   if (!reduce && !counted) document.querySelectorAll('[data-count]').forEach(countUp);
   counted = true;
   orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // lines out to the values, each visit
+  // then each value in turn lights up and shows its words on the photo, round and round while Home is open
+  clearTimeout(spotWait); clearInterval(spotTimer);
+  spot(-1);
+  spotWait = setTimeout(() => {
+    let k = 0;
+    spot(k);
+    spotTimer = setInterval(() => (screens[at].id === 'home' ? spot(k = (k + 1) % vals.length) : clearInterval(spotTimer)), 3500);
+  }, 2300);
 };
 
-// values on phones: tap a tile to open it (one at a time); on wider screens every card is simply open
+// About: wrap each word in a span (keeping <strong> and the list) so the words morph in one after another (style.css .w)
 {
-  const cards = [...document.querySelectorAll('.value')];
-  const phone = matchMedia('(max-width: 760px)');
-  const open = c => cards.forEach(x => { x.classList.toggle('open', x === c); if (phone.matches) x.setAttribute('aria-expanded', x === c); });
-  const setup = () => cards.forEach(c => {
-    if (phone.matches) { c.setAttribute('role', 'button'); c.tabIndex = 0; c.setAttribute('aria-expanded', c.classList.contains('open')); }
-    else { c.removeAttribute('role'); c.removeAttribute('tabindex'); c.removeAttribute('aria-expanded'); }
+  let n = 0;
+  const walk = el => [...el.childNodes].forEach(node => {
+    if (node.nodeType === 1) return walk(node);
+    if (node.nodeType !== 3 || !node.textContent.trim()) return;
+    const frag = document.createDocumentFragment();
+    node.textContent.split(/(\s+)/).forEach(part => {
+      if (!part) return;
+      if (/^\s+$/.test(part)) return frag.append(part);
+      const w = document.createElement('span');
+      w.className = 'w'; w.style.setProperty('--w', n++); w.textContent = part;
+      frag.append(w);
+    });
+    node.replaceWith(frag);
   });
-  cards.forEach(c => {
-    c.addEventListener('click', e => { if (phone.matches && !e.target.closest('a')) open(c); });
-    c.addEventListener('keydown', e => { if (phone.matches && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(c); } });
-  });
-  open(cards[0]);
-  setup();
-  phone.addEventListener('change', setup);
+  document.querySelectorAll('.about-text p, .about-text .checks').forEach(walk);
 }
-
-// phones: a journey row's columns (Strategy / Execution / Impact), and the two skills cards, one at a time behind small tabs
-document.querySelectorAll('.cols, .sk-grid').forEach(cols => {
-  const parts = [...cols.children];
-  const tabsEl = document.createElement('div');
-  tabsEl.className = 'col-tabs';
-  tabsEl.setAttribute('role', 'tablist');
-  tabsEl.innerHTML = parts.map((c, k) => `<button type="button" role="tab" aria-selected="${k === 0}">${c.querySelector('h3').textContent}</button>`).join('');
-  cols.before(tabsEl);
-  const pick = k => {
-    parts.forEach((c, j) => c.classList.toggle('shown', j === k));
-    [...tabsEl.children].forEach((b, j) => b.setAttribute('aria-selected', j === k));
-  };
-  [...tabsEl.children].forEach((b, k) => b.addEventListener('click', () => pick(k)));
-  pick(0);
-});
 
 // Skill tabs (WAI-ARIA tabs pattern, arrow keys move between tabs)
 const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
