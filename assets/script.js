@@ -143,11 +143,34 @@ const countUp = el => {
 let counted = false;
 const orbit = document.querySelector('.orbit');
 const vals = [...document.querySelectorAll('.value')].map(v => [v.querySelector('h3').innerHTML, v.querySelector('ul').innerHTML]);
-const oCard = orbit.querySelector('.o-card'), oChips = [...orbit.querySelectorAll(':scope > ul > li')], oLines = [...orbit.querySelectorAll('line')];
+const oCard = orbit.querySelector('.o-card'), oChips = [...orbit.querySelectorAll(':scope > ul > li')];
+// each chip carries its value's description (from the Values screen), shown when the chip is lit
+oChips.forEach((c, j) => c.firstElementChild.insertAdjacentHTML('beforeend', `<span class="o-desc"><span><ul>${vals[j][1]}</ul></span></span>`));
 let spotWait = 0, spotTimer = 0;
+const cycle = k => { // light value k now, then the next every 3.5s while Home is open
+  clearInterval(spotTimer);
+  spot(k);
+  spotTimer = setInterval(() => (screens[at].id === 'home' ? spot(k = (k + 1) % vals.length) : clearInterval(spotTimer)), 3500);
+};
+oChips.forEach((c, j) => ['mouseenter', 'focusin'].forEach(t => c.addEventListener(t, () => { clearTimeout(spotWait); cycle(j); })));
+// size a chip's expanded card to the free space beside it: up to the hero text on the left, up to the window edge on the right
+const heroText = [...document.querySelectorAll('.hero-text .eyebrow, .hero-text h1, .hero-text .tagline, .hero-text blockquote, .hero-text .cta > :not([hidden])')];
+const fit = li => {
+  const a = li.firstElementChild, r = a.getBoundingClientRect();
+  const m = (r.top + r.bottom) / 2, c = li.classList;
+  const [y0, y1] = c.contains('t') ? [r.top - 10, r.top + 160] : c.contains('b') ? [r.bottom - 160, r.bottom + 10] : [m - 85, m + 85];
+  let avail = innerWidth - r.left - 14;
+  if (c.contains('l')) {
+    let edge = 0;
+    heroText.forEach(e => { const rg = document.createRange(); rg.selectNodeContents(e); for (const q of rg.getClientRects()) if (q.bottom > y0 && q.top < y1) edge = Math.max(edge, q.right); });
+    avail = r.right - edge - 14;
+  }
+  a.style.setProperty('--ow', `${Math.max(150, Math.min(230, avail))}px`);
+  a.style.setProperty('--ox', `${Math.max(0, 150 - avail)}px`); // no room on the right: slide the card back over the photo's edge
+};
 const spot = k => { // k = -1 clears
+  if (k >= 0 && !oChips[k].classList.contains('on')) fit(oChips[k]);
   oChips.forEach((c, j) => c.classList.toggle('on', j === k));
-  oLines.forEach((l, j) => l.classList.toggle('on', j === k));
   oCard.classList.toggle('show', k >= 0);
   if (k < 0) return;
   [oCard.querySelector('h3').innerHTML, oCard.querySelector('ul').innerHTML] = vals[k];
@@ -160,11 +183,7 @@ onEnter.home = () => {
   // then each value in turn lights up and shows its words on the photo, round and round while Home is open
   clearTimeout(spotWait); clearInterval(spotTimer);
   spot(-1);
-  spotWait = setTimeout(() => {
-    let k = 0;
-    spot(k);
-    spotTimer = setInterval(() => (screens[at].id === 'home' ? spot(k = (k + 1) % vals.length) : clearInterval(spotTimer)), 3500);
-  }, 2300);
+  spotWait = setTimeout(() => cycle(0), 2000);
 };
 
 // About: wrap each word in a span (keeping <strong> and the list) so the words morph in one after another (style.css .w)

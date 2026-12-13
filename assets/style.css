@@ -1,4 +1,4 @@
-:root {
+:root { interpolate-size: allow-keywords;
   --bg: #070b14;
   --surface: #0f1626;
   --surface-2: #16203a;
@@ -112,22 +112,35 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 [hidden] { display: none !important; }
 /* Home: lines draw out from the portrait to six value chips (each opens Values); replayed on each visit by script.js */
 .orbit { position: absolute; inset: 0; pointer-events: none; }
-.orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.orbit line { stroke: var(--accent-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; opacity: .7; }
 .orbit > ul { list-style: none; margin: 0; padding: 0; }
-.orbit > ul > li { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); }
-.orbit > ul > li::before { content: ""; position: absolute; width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%;
+/* each value: a dot on the photo's edge, a short connector, then the chip; the lit chip expands into its description */
+.orbit > ul > li { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); z-index: 1; }
+.orbit > ul > li.on { z-index: 3; }
+.orbit > ul > li::before { content: ""; position: absolute; width: 9px; height: 9px; translate: -50% -50%; border-radius: 50%;
   background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
-.orbit > ul a { position: absolute; top: 0; translate: 12px -50%; pointer-events: auto; white-space: nowrap; padding: 6px 12px; border-radius: 999px;
-  font-size: .82rem; font-weight: 600; color: var(--text); text-decoration: none; background: rgba(15, 22, 38, .9); border: 1px solid var(--accent);
-  transition: background .2s; }
-.orbit > ul > .l a { right: 0; translate: -12px -50%; }
-.orbit > ul a:hover { background: var(--accent); color: #04101f; }
-.orbit.go line { animation: o-draw .55s ease calc(.5s + var(--k) * .18s) both; }
-.orbit.go > ul > li::before { animation: o-pop .35s cubic-bezier(.34, 1.56, .64, 1) calc(.9s + var(--k) * .18s) both; }
-.orbit.go > ul a { animation: o-in .5s var(--ease) calc(1s + var(--k) * .18s) both; }
-@keyframes o-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.orbit > ul > li::after { content: ""; position: absolute; top: 0; left: 0; width: 16px; height: 2px; translate: 0 -50%; transform-origin: left;
+  background: var(--accent-2); opacity: .8; }
+.orbit > ul > .l::after { left: -16px; transform-origin: right; }
+.orbit > ul a { position: absolute; left: 16px; top: 0; translate: 0 -50%; pointer-events: auto; display: grid; width: max-content; white-space: nowrap;
+  padding: 6px 12px; border-radius: 16px; font-size: .82rem; color: var(--text); text-decoration: none; background: rgba(15, 22, 38, .92);
+  border: 1px solid var(--accent); transition: width .5s var(--ease), padding .4s var(--ease), background .3s, box-shadow .3s, border-color .3s; }
+.orbit > ul > li.on:not(.l) a { left: calc(16px - var(--ox, 0px)); }
+.orbit > ul > .l a { left: auto; right: 16px; }
+.orbit > ul > .t a { translate: 0 -15px; }
+.orbit > ul > .b a { top: auto; bottom: 0; translate: 0 15px; }
+.orbit b { font-weight: 600; transition: color .3s; }
+.orbit > ul a:hover { border-color: var(--accent-2); }
+.o-desc { contain: inline-size; display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s var(--ease), opacity .35s; }
+.o-desc > span { overflow: hidden; }
+.o-desc ul { margin: 6px 0 0; padding-left: 16px; white-space: normal; font-size: .76rem; line-height: 1.4; color: #cdd6e6; }
+.orbit > ul > li.on a { width: var(--ow, 210px); padding: 10px 14px; background: rgba(7, 11, 20, .94); border-color: var(--accent-2); box-shadow: 0 0 26px rgba(79, 157, 255, .4); }
+.orbit > ul > li.on b { color: var(--accent-2); }
+.orbit > ul > li.on .o-desc { grid-template-rows: 1fr; opacity: 1; transition-delay: .15s; }
+.orbit.go > ul > li::before { animation: o-pop .35s cubic-bezier(.34, 1.56, .64, 1) calc(.5s + var(--k) * .18s) both; }
+.orbit.go > ul > li::after { animation: o-line .35s ease calc(.7s + var(--k) * .18s) both; }
+.orbit.go > ul a { animation: o-in .5s var(--ease) calc(.85s + var(--k) * .18s) both; }
 @keyframes o-pop { from { scale: 0; } }
+@keyframes o-line { from { transform: scaleX(0); } }
 @keyframes o-in { from { opacity: 0; } }
 
 /* Journey: one row per role; a row opens to show its highlights. Earlier roles share the last row. */
@@ -322,15 +335,13 @@ dialog.intro::backdrop { background: var(--bg); }
 .js .s-about.on .w { animation: w-in .7s var(--ease) calc(.35s + var(--w) * 18ms) both; }
 @keyframes w-in { from { opacity: 0; filter: blur(8px); transform: translateY(.35em) scale(1.2); } }
 /* Home: each value in turn lights up and its words show on the photo */
-.o-card { position: absolute; left: 50%; bottom: 2%; width: max(100%, 270px); translate: -50% 0; padding: 10px 14px; border-radius: 12px;
+.o-card { display: none; position: absolute; left: 50%; bottom: 2%; width: max(100%, 270px); translate: -50% 0; padding: 10px 14px; border-radius: 12px;
   background: rgba(7, 11, 20, .85); backdrop-filter: blur(8px); border: 1px solid var(--accent); opacity: 0; transition: opacity .4s; }
 .o-card.show { opacity: 1; }
 .o-card.swap { animation: o-swap .5s var(--ease); }
 @keyframes o-swap { from { opacity: 0; transform: translateY(8px); } }
 .o-card h3 { margin: 0 0 4px; font-size: .92rem; color: var(--accent-2); }
 .o-card ul { margin: 0; padding-left: 16px; font-size: .78rem; line-height: 1.4; color: #cdd6e6; }
-.orbit > ul > li.on a { background: var(--accent); color: #04101f; box-shadow: 0 0 18px rgba(79, 157, 255, .6); }
-.orbit line.on { opacity: 1; stroke-width: 3; }
 
 /* each screen's pieces arrive one after another (--d is set per element by the script) */
 .js .screen .reveal { opacity: 0; translate: 0 22px; }
@@ -410,10 +421,14 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .tagline { font-size: 1.1rem; margin-bottom: 10px; }
   .js .hero blockquote { font-size: .85rem; margin-bottom: 10px; padding-left: 12px; }
   .js .hero-img { margin-bottom: 84px; }
-  .js .o-card { top: calc(100% + 4px); bottom: auto; width: calc(100vw - 32px); padding: 5px 10px; }
+  .js .o-card { display: block; top: calc(100% + 4px); bottom: auto; width: calc(100vw - 32px); padding: 5px 10px; }
   .js .o-card h3 { font-size: .8rem; margin-bottom: 2px; }
   .js .o-card ul { font-size: .7rem; line-height: 1.3; }
   .js .orbit > ul a { font-size: .64rem; padding: 3px 7px; }
+  /* phones: the lit chip glows and its description shows in the card under the photo */
+  .js .orbit > ul > li.on a { width: max-content; padding: 3px 7px; background: var(--accent); }
+  .js .orbit > ul > li.on b { color: #04101f; }
+  .js .o-desc { display: none; }
   .js .cta { gap: 8px; flex-wrap: nowrap; }
   .js .cta .btn { min-height: 44px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
   .js .cta .btn svg { width: 16px; }
@@ -513,8 +528,8 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .jrows.play::before { animation: j-rail 2.4s ease both !important; }
   .js .jrows.play .jrow { animation: j-in .6s ease calc(var(--i) * .5s) both !important; }
   .js .gallery .g { scale: none; rotate: none; transition: opacity .5s ease !important; }
-  .orbit.go line { animation: o-draw .55s ease calc(.5s + var(--k) * .18s) both !important; }
-  .orbit.go > ul a, .orbit.go > ul > li::before { animation: o-in .5s ease calc(1s + var(--k) * .18s) both !important; }
+  .orbit.go > ul a, .orbit.go > ul > li::before, .orbit.go > ul > li::after { animation: o-in .5s ease calc(.6s + var(--k) * .18s) both !important; }
+  .orbit > ul a, .o-desc { transition: opacity .35s !important; }
   .js .s-about.on .w { animation: w-in .7s ease calc(.35s + var(--w) * 18ms) both !important; }
   .o-card { transition: opacity .4s !important; }
 }
