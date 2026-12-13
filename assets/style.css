@@ -104,6 +104,26 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 @media (max-width: 860px) { .about { grid-template-columns: 1fr; } }
 
 [hidden] { display: none !important; }
+/* Home: lines draw out from the portrait to six value chips (each opens Values); replayed on each visit by script.js */
+.orbit { position: absolute; inset: 0; pointer-events: none; }
+.orbit svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.orbit line { stroke: var(--accent-2); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; opacity: .7; }
+.orbit ul { list-style: none; margin: 0; padding: 0; }
+.orbit li { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); }
+.orbit li::before { content: ""; position: absolute; width: 10px; height: 10px; translate: -50% -50%; border-radius: 50%;
+  background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+.orbit a { position: absolute; top: 0; translate: 12px -50%; pointer-events: auto; white-space: nowrap; padding: 6px 12px; border-radius: 999px;
+  font-size: .82rem; font-weight: 600; color: var(--text); text-decoration: none; background: rgba(15, 22, 38, .9); border: 1px solid var(--accent);
+  transition: background .2s; }
+.orbit .l a { right: 0; translate: -12px -50%; }
+.orbit a:hover { background: var(--accent); color: #04101f; }
+.orbit.go line { animation: o-draw .55s ease calc(.5s + var(--k) * .18s) both; }
+.orbit.go li::before { animation: o-pop .35s cubic-bezier(.34, 1.56, .64, 1) calc(.9s + var(--k) * .18s) both; }
+.orbit.go a { animation: o-in .5s var(--ease) calc(1s + var(--k) * .18s) both; }
+@keyframes o-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes o-pop { from { scale: 0; } }
+@keyframes o-in { from { opacity: 0; } }
+
 /* Journey: one row per role; a row opens to show its highlights. Earlier roles share the last row. */
 .when { font-size: .85rem; color: var(--accent-2); font-weight: 600; }
 .role { font-size: 1.2rem; font-weight: 700; }
@@ -364,7 +384,8 @@ dialog.intro::backdrop { background: var(--bg); }
   .js h1 { font-size: 2rem; margin-bottom: .15em; }
   .js .eyebrow { margin-bottom: 4px; font-size: .75rem; }
   .js .tagline { font-size: 1.1rem; margin-bottom: 10px; }
-  .js .hero blockquote { display: none; }
+  .js .hero blockquote { font-size: .85rem; margin-bottom: 10px; padding-left: 12px; }
+  .js .orbit a { font-size: .66rem; padding: 4px 8px; white-space: normal; width: max-content; max-width: 34vw; }
   .js .cta { gap: 8px; flex-wrap: nowrap; }
   .js .cta .btn { min-height: 44px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
   .js .cta .btn svg { width: 16px; }
@@ -464,11 +485,13 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .jrows.play::before { animation: j-rail 2.4s ease both !important; }
   .js .jrows.play .jrow { animation: j-in .6s ease calc(var(--i) * .5s) both !important; }
   .js .gallery .g { scale: none; rotate: none; transition: opacity .5s ease !important; }
+  .orbit.go line { animation: o-draw .55s ease calc(.5s + var(--k) * .18s) both !important; }
+  .orbit.go a, .orbit.go li::before { animation: o-in .5s ease calc(1s + var(--k) * .18s) both !important; }
 }
 
 @media print {
   body { background: #fff; color: #000; }
-  .nav, .progress, .gallery, .cta, .skip, dialog, .warp, #jReplay, .pager, .col-tabs { display: none !important; }
+  .nav, .progress, .gallery, .orbit, .cta, .skip, dialog, .warp, #jReplay, .pager, .col-tabs { display: none !important; }
   .js body { height: auto; overflow: visible; }
   .js .deck, .js .screen { position: static; visibility: visible; opacity: 1; translate: none; overflow: visible; }
   .js .screen .reveal, .js .col, .js .jr-body, .js .g { opacity: 1; translate: none; scale: none; display: block; }

@@ -140,9 +140,12 @@ const countUp = el => {
   };
   requestAnimationFrame(tick);
 };
+let counted = false;
+const orbit = document.querySelector('.orbit');
 onEnter.home = () => {
-  if (!reduce) document.querySelectorAll('[data-count]').forEach(countUp);
-  onEnter.home = null;
+  if (!reduce && !counted) document.querySelectorAll('[data-count]').forEach(countUp);
+  counted = true;
+  orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // lines out to the values, each visit
 };
 
 // values on phones: tap a tile to open it (one at a time); on wider screens every card is simply open
@@ -334,25 +337,34 @@ box.addEventListener('keydown', e => {
   });
 }
 
-// Moments: each visit builds the collage one photo every 0.75s, scrolling sideways to keep the newest in view
+// Moments: each visit builds the collage one photo every 0.75s while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
 {
   const gal = document.getElementById('gallery');
   const items = [...gal.children];
-  let timer = 0;
+  const STEP = 750;
+  let raf = 0, auto = true;
+  ['wheel', 'touchstart', 'pointerdown'].forEach(t => gal.addEventListener(t, () => { auto = false; }, { passive: true }));
   onEnter.moments = () => {
-    clearInterval(timer);
+    cancelAnimationFrame(raf);
     items.forEach(g => g.classList.remove('in'));
     gal.scrollLeft = 0;
-    let k = 0;
-    const next = () => {
-      const g = items[k++];
-      if (!g) return clearInterval(timer);
-      g.classList.add('in');
-      const over = g.offsetLeft + g.offsetWidth - gal.scrollLeft - gal.clientWidth;
-      if (over > 0) gal.scrollBy({ left: over + 12, behavior: 'smooth' });
+    auto = true;
+    // one steady glide: starts a step before the first photo that lands past the right edge, ends with the last photo
+    const far = Math.max(...items.map(g => g.offsetLeft + g.offsetWidth));
+    const dist = Math.max(0, far - gal.clientWidth + 12);
+    const k0 = Math.max(0, items.findIndex(g => g.offsetLeft + g.offsetWidth > gal.clientWidth) - 1);
+    const from = k0 * STEP, to = items.length * STEP;
+    const t0 = performance.now();
+    let shown = -1;
+    const frame = now => {
+      if (screens[at].id !== 'moments') return;
+      const ms = now - t0, k = Math.min(Math.floor(ms / STEP), items.length - 1);
+      while (shown < k) items[++shown].classList.add('in');
+      const p = Math.min(Math.max((ms - from) / (to - from), 0), 1);
+      if (auto && dist) gal.scrollLeft = dist * p * p * (3 - 2 * p); // smoothstep: eases in and out, no jumps
+      if (ms < to) raf = requestAnimationFrame(frame);
     };
-    next();
-    timer = setInterval(next, 750);
+    raf = requestAnimationFrame(frame);
   };
 }
 
