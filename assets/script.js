@@ -138,7 +138,7 @@ const countUp = el => {
   const end = +el.dataset.count, t0 = performance.now(), dur = 1400;
   const tick = t => {
     const p = Math.min((t - t0) / dur, 1);
-    el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+    el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString();
     if (p < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -167,12 +167,32 @@ const along = (s, k, p, W, H) => { // p of the way from place s to the next
   const cx = W / 2 - widths[k] / 2, cy = -.16 * H, q = 1 - p; // the crossing arcs over the head
   return [q * q * x0 + 2 * q * p * cx + p * p * x1, q * q * y0 + 2 * q * p * cy + p * p * y1];
 };
+// grow `el` out of the box `r` (a DOMRect), or with `back` shrink it into it; used by the values card and the Journey link previews
+const MORPH = 420;
+const morph = (el, r, back) => {
+  const b = el.getBoundingClientRect(), z = b.width / el.offsetWidth || 1; // z: the screen's fit zoom
+  if (!b.width || !r.width) return Promise.resolve();
+  const small = { transform: `translate(${(r.left - b.left) / z}px, ${(r.top - b.top) / z}px) scale(${r.width / b.width}, ${r.height / b.height})`, borderRadius: '16px' };
+  const big = { transform: 'none', borderRadius: getComputedStyle(el).borderRadius };
+  return el.animate(back ? [big, small] : [small, big], { duration: MORPH, easing: 'cubic-bezier(.2, .8, .2, 1)' }).finished.catch(() => {});
+};
+// the value in focus grows out of its chip into the card on the photo, and shrinks back into the chip before moving on
 const setFocus = k => {
   if (k === focus) return;
+  const was = focus;
   focus = k;
-  oChips.forEach((c, j) => c.classList.toggle('on', j === k));
   oItems.forEach((c, j) => c.classList.toggle('on', j === k));
-  oCard.classList.toggle('show', k >= 0);
+  if (k >= 0) {
+    const from = oChips[k].firstElementChild.getBoundingClientRect();
+    oChips.forEach((c, j) => c.classList.toggle('on', j === k));
+    oCard.classList.add('show');
+    morph(oCard, from);
+  } else if (was >= 0) {
+    morph(oCard, oChips[was].firstElementChild.getBoundingClientRect(), true).then(() => {
+      if (focus < 0) oCard.classList.remove('show');
+      if (focus !== was) oChips[was].classList.remove('on');
+    });
+  }
 };
 // where the ring is now: the shared step, and how far each value has floated ahead of it
 const ringNow = now => {
@@ -180,12 +200,13 @@ const ringNow = now => {
     const dr = DRIFT * Math.min(Math.max((now - st.t0) / PAUSE, 0), 1);
     return { base: st.n, offs: oChips.map((_, k) => (k === focusAt(st.n) ? 0 : dr)), done: false };
   }
-  const e = glide(Math.min((now - st.t0) / st.dur, 1));
+  const e = glide(Math.min(Math.max((now - st.t0) / st.dur, 0), 1));
   return { base: st.from + (st.to - st.from) * e, offs: st.offs.map(o => o * (1 - e)), done: e >= 1 };
 };
 const moveTo = (to, now, hold) => {
   const { base, offs } = ringNow(now);
-  st = { from: base, to, t0: now, dur: MOVE + 260 * Math.max(0, to - base - 1), offs, hold };
+  const t0 = focus >= 0 ? now + MORPH : now; // an open card first shrinks back into its chip
+  st = { from: base, to, t0, dur: MOVE + 260 * Math.max(0, to - base - 1), offs, hold };
 };
 const ring = now => {
   if (screens[at].id !== 'home') return;
@@ -232,7 +253,9 @@ onEnter.home = () => {
   counted = true;
   orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // values fade in, each visit
   cancelAnimationFrame(ringRaf);
-  setFocus(-1);
+  focus = -1; // a quiet reset: no card, every chip showing
+  oCard.classList.remove('show');
+  [...oChips, ...oItems].forEach(c => c.classList.remove('on'));
   widths = oChips.map(li => li.firstElementChild.offsetWidth);
   heldAt = 0;
   ringT0 = performance.now() + 1400; // first value opens once they have all appeared
@@ -258,6 +281,8 @@ addEventListener('resize', () => { widths = oChips.map(li => li.firstElementChil
     node.replaceWith(frag);
   });
   document.querySelectorAll('.about-text p, .about-text .checks').forEach(walk);
+  // when the last word has landed (style.css: 1.6s + 18ms a word, .7s each): the answers in the list then glow and get their ticks
+  document.getElementById('about').style.setProperty('--wend', `${(1.6 + n * .018 + .7).toFixed(2)}s`);
 }
 
 // Lightbox
@@ -398,65 +423,185 @@ box.addEventListener('keydown', e => {
   };
 
   // Tour ("Let's go through my journey"): plays every screen in order, first to last, and shows all of each one before moving on:
-  // Personal insights waits for its photo strip, Journey opens each role in turn and scrolls through it. Any touch, click, wheel or key stops it.
-  const tourBtn = document.getElementById('tour'), stopBtn = document.getElementById('tourStop');
-  let touring = 0, tourRuns = 0;
+  // Personal insights waits for its photo strip, Journey opens each role in turn and scrolls through it.
+  // The ring fills clockwise as the screen's time runs out; pressing it pauses the tour. Stop, or any other touch, click, wheel or key, ends it.
+  // The tour keeps its own clock, so a pause freezes every wait and scroll in it.
+  const tourBtn = document.getElementById('tour'), ctl = document.getElementById('tourCtl');
+  const pauseBtn = document.getElementById('tourPause'), ringEl = document.getElementById('tourRing');
+  let touring = 0, tourRuns = 0, paused = false, clock = 0, last = 0, pageT0 = 0, pageLen = 1;
+  let waits = [], glides = [];
+  const tick = now => {
+    if (!touring) return;
+    if (!paused) clock += now - last;
+    last = now;
+    ringEl.style.strokeDashoffset = (100 - 100 * Math.min(1, (clock - pageT0) / pageLen)).toFixed(2);
+    glides = glides.filter(g => {
+      const p = Math.min((clock - g.t0) / g.ms, 1);
+      g.sc.scrollTop = g.from + (g.to - g.from) * glide(p);
+      if (p >= 1) g.ok();
+      return p < 1;
+    });
+    waits = waits.filter(w => (clock >= w.at ? (w.ok(), false) : true));
+    requestAnimationFrame(tick);
+  };
+  const nap = ms => new Promise((ok, no) => waits.push({ at: clock + ms, ok, no }));
+  const glideTo = (sc, to, ms) => new Promise((ok, no) =>
+    glides.push({ sc, from: sc.scrollTop, to: Math.max(0, Math.min(to, sc.scrollHeight - sc.clientHeight)), t0: clock, ms, ok, no }));
+  const tall = (sc = screens[at]) => sc.scrollHeight - sc.clientHeight > 2;
+  const SCROLL = 2500;
+  const toBottom = () => (tall() ? glideTo(screens[at], screens[at].scrollHeight, SCROLL) : null);
+  const readTime = row => Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
+  const readRow = async row => { // bring the opened role to the top and, if it's taller than the screen, scroll through it
+    const sc = screens[at], top = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+    const read = readTime(row);
+    await glideTo(sc, top(), 700);
+    const extra = row.getBoundingClientRect().height - (sc.clientHeight - 100); // 100: room for the pager
+    if (extra > 0) { await nap(read * .4); await glideTo(sc, top() + extra, read * .45); await nap(read * .15); }
+    else await nap(read);
+  };
+  // each screen: how long it takes (for the ring) and what it does
+  const PHOTOS = 1200 + document.querySelectorAll('#gallery .g').length * 900 + 800; // the photo strip's fade-in and pan (Moments, below)
+  const plays = {
+    home: { len: () => 2500, run: () => nap(2500) },
+    about: { len: sc => PHOTOS + (tall(sc) ? SCROLL : 0) + 1500, run: async () => { await nap(PHOTOS); await toBottom(); await nap(1500); } },
+    journey: {
+      len: () => 5500 + rows.reduce((t, r) => t + 1700 + readTime(r), 0),
+      run: async () => {
+        await nap(5500); // the rows land and each highlight glows
+        for (const r of rows) { if (!r.classList.contains('open')) toggle(r); await nap(1000); await readRow(r); }
+      },
+    },
+    skills: { len: sc => 4500 + (tall(sc) ? SCROLL : 0) + 3000, run: async () => { await nap(4500); await toBottom(); await nap(3000); } },
+    contact: { len: sc => 1500 + (tall(sc) ? SCROLL : 0) + 2000, run: async () => { await nap(1500); await toBottom(); await nap(2000); } },
+  };
+  const INPUTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
+  const onInput = e => { if (!e.target.closest?.('#tourCtl')) stopTour(); }; // the tour's own buttons don't end it
+  const setPaused = v => {
+    paused = v;
+    pauseBtn.classList.toggle('paused', v);
+    pauseBtn.setAttribute('aria-label', v ? 'Resume the tour' : 'Pause the tour');
+  };
   const stopTour = () => {
     if (!touring) return;
     touring = 0;
-    stopBtn.hidden = true;
-    ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => removeEventListener(t, stopTour, true));
+    [...waits, ...glides].forEach(w => w.no(new Error('stopped')));
+    waits = []; glides = [];
+    ctl.hidden = true;
+    setPaused(false);
+    INPUTS.forEach(t => removeEventListener(t, onInput, true));
   };
-  stopBtn.addEventListener('click', stopTour);
-  const nap = (ms, run) => new Promise((ok, no) => setTimeout(() => (run === touring ? ok() : no(new Error('stopped'))), ms));
-  const glideTo = (sc, to, ms, run) => new Promise((ok, no) => { // ease the screen's own scroll to a spot
-    const from = sc.scrollTop, end = Math.max(0, Math.min(to, sc.scrollHeight - sc.clientHeight)), t0 = performance.now();
-    const f = now => {
-      if (run !== touring) return no(new Error('stopped'));
-      const p = Math.min((now - t0) / ms, 1);
-      sc.scrollTop = from + (end - from) * glide(p);
-      p < 1 ? requestAnimationFrame(f) : ok();
-    };
-    requestAnimationFrame(f);
-  });
-  const toBottom = (run, ms = 2500) => { const sc = screens[at]; return sc.scrollHeight - sc.clientHeight > 2 ? glideTo(sc, sc.scrollHeight, ms, run) : null; };
-  const readRow = async (row, run) => { // bring the opened role to the top and, if it's taller than the screen, scroll through it
-    const sc = screens[at], top = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
-    const read = Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
-    await glideTo(sc, top(), 700, run);
-    const extra = row.getBoundingClientRect().height - (sc.clientHeight - 100); // 100: room for the pager
-    if (extra > 0) { await nap(read * .4, run); await glideTo(sc, top() + extra, read * .45, run); await nap(read * .25, run); }
-    else await nap(read, run);
-  };
-  const shots = document.querySelectorAll('#gallery .g');
-  const plays = {
-    home: run => nap(2500, run),
-    about: async run => {
-      await nap(2500, run);
-      while (document.querySelectorAll('#gallery .g.in').length < shots.length) await nap(300, run); // the photo strip fills in
-      await nap(1200, run);
-      await toBottom(run);
-      await nap(1500, run);
-    },
-    journey: async run => {
-      await nap(5500, run); // the rows land and each highlight glows
-      for (const r of rows) { if (!r.classList.contains('open')) toggle(r); await nap(1000, run); await readRow(r, run); }
-    },
-    skills: async run => { await nap(4500, run); await toBottom(run); await nap(3000, run); },
-    contact: async run => { await nap(1500, run); await toBottom(run); await nap(2000, run); },
-  };
+  document.getElementById('tourStop').addEventListener('click', stopTour);
+  pauseBtn.addEventListener('click', () => setPaused(!paused));
   tourBtn.addEventListener('click', async () => {
+    if (touring) return;
     const run = touring = ++tourRuns;
-    stopBtn.hidden = false;
-    setTimeout(() => ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => addEventListener(t, stopTour, { capture: true, passive: true })));
+    ctl.hidden = false;
+    setPaused(false);
+    last = performance.now();
+    requestAnimationFrame(tick);
+    setTimeout(() => INPUTS.forEach(t => addEventListener(t, onInput, { capture: true, passive: true })));
     try {
       for (let i = 0; i < screens.length; i++) {
         go(i);
-        await plays[screens[i].id]?.(run);
+        const play = plays[screens[i].id];
+        pageT0 = clock; pageLen = play.len(screens[i]); // go() may swap screens a frame later, so measure the screen itself
+        await play.run();
       }
     } catch { /* stopped by the visitor */ }
     if (run === touring) stopTour();
   });
+}
+
+// Journey link previews: hovering a link in an opened role (or tapping it, on touch screens) grows a preview card out of the link:
+// the article's picture and headline, or the video, which plays right in the card. Tapping the link again, or "Open", goes to it.
+{
+  const fb = (path, kind) => `https://www.facebook.com/plugins/${kind}.php?href=${encodeURIComponent('https://www.facebook.com/' + path)}&show_text=${kind === 'post'}&width=${kind === 'post' ? 360 : 560}`;
+  const PV = { // keyed by the link's href, exactly as written in index.html
+    'https://trendgrnd.com/foundryx-inks-mou-with-coohom-and-homag-for-malaysias-first-end-to-end-digital-ecosystem-for-home-and-living-industry/':
+      { img: 'pv-trendgrnd', site: 'TrendGrnd', title: 'Foundryx inks MoU with Coohom and HOMAG for Malaysia’s first end-to-end digital ecosystem for the home and living industry' },
+    'https://blog.coohom.com/foundryx-malaysia-coohom-and-homag-officially-launch-modura-as-malaysias-first-integrated-digital-ecosystem-for-the-home-and-living-industry/':
+      { img: 'pv-coohom', site: 'Coohom Blog', title: 'Foundryx Malaysia, Coohom and HOMAG officially collaborate on Malaysia’s first integrated digital ecosystem for the home and living industry' },
+    'https://youtu.be/QR2-3uij2NY':
+      { img: 'pv-ecohub', site: 'YouTube · Foundryx Malaysia', title: 'Foundryx EcoHub', play: 'https://www.youtube-nocookie.com/embed/QR2-3uij2NY?autoplay=1' },
+    'https://www.instagram.com/stories/highlights/18052058918667323/':
+      { glyph: 'Instagram', site: 'Instagram · Story highlight', title: 'Foundryx EcoHub story highlight' },
+    'https://youtube.com/shorts/qlv8NGb_KVc':
+      { img: 'pv-ecohub-short', site: 'YouTube Shorts · Foundryx Malaysia', title: 'Foundryx EcoHub', play: 'https://www.youtube-nocookie.com/embed/qlv8NGb_KVc?autoplay=1', tall: true },
+    'https://www.facebook.com/aspenredefineliving/photos/a.809453259257884/812104078992802':
+      { img: 'hackathon', site: 'Facebook · Aspen Group', title: 'Smarter Hackathon, officiated by the former Penang Chief Minister', show: fb('aspenredefineliving/photos/a.809453259257884/812104078992802', 'post') },
+    'https://www.facebook.com/aspenredefineliving/posts/1210239552512584':
+      { img: 'proptech-panel', site: 'Facebook · Aspen Group', title: 'Speaker and industry panelist at Singapore PropTech Asia', show: fb('aspenredefineliving/posts/1210239552512584', 'post') },
+    'https://www.facebook.com/myaspengroup/videos/842383825964827/':
+      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Aspen Group Event Committee video', play: fb('myaspengroup/videos/842383825964827/', 'video') },
+    'https://www.facebook.com/myaspengroup/videos/807844819418728/':
+      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Contribution tribute to Aspen Group', play: fb('myaspengroup/videos/807844819418728/', 'video') },
+  };
+  const hover = matchMedia('(hover: hover)').matches;
+  let link = null, card = null, showT = 0, hideT = 0;
+  const build = (a, d) => {
+    const el = document.createElement('div');
+    el.className = 'pv';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', `Preview: ${d.title}`);
+    const media = document.createElement('div');
+    media.className = 'pv-media' + (d.tall || d.show ? ' tall' : '');
+    media.innerHTML = d.img ? `<img src="assets/img/${d.img}.webp" alt="">` : `<span class="pv-glyph">${d.glyph}</span>`;
+    const embed = d.play || d.show;
+    if (embed) {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'pv-play';
+      btn.setAttribute('aria-label', d.play ? 'Play here' : 'Show the post here');
+      btn.innerHTML = d.play ? '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>' : 'Show';
+      btn.addEventListener('click', () => { // the third-party player loads only now, on request
+        media.innerHTML = `<iframe src="${embed}" title="${d.title}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      });
+      media.append(btn);
+    }
+    const body = document.createElement('div');
+    body.className = 'pv-body';
+    body.innerHTML = `<p class="pv-site"></p><p class="pv-title"></p><a class="pv-open" target="_blank" rel="noopener">Open ↗</a>`;
+    body.querySelector('.pv-site').textContent = d.site;
+    body.querySelector('.pv-title').textContent = d.title;
+    body.querySelector('.pv-open').href = a.href;
+    el.append(media, body);
+    el.addEventListener('pointerenter', () => clearTimeout(hideT));
+    el.addEventListener('pointerleave', () => { if (hover) hideT = setTimeout(hide, 350); });
+    return el;
+  };
+  const show = a => {
+    if (link === a) return;
+    if (card) card.remove();
+    link = a;
+    card = build(a, PV[a.getAttribute('href')]);
+    card.classList.add('grow');
+    document.body.append(card);
+    const r = a.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, M = 12;
+    const left = Math.max(M, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - M));
+    const below = r.bottom + 10, above = r.top - 10 - h;
+    const top = below + h <= innerHeight - M ? below : above >= M ? above : Math.max(M, innerHeight - h - M);
+    card.style.left = `${left}px`; card.style.top = `${top}px`;
+    const c = card;
+    morph(c, r).then(() => c.classList.remove('grow'));
+  };
+  const hide = () => {
+    if (!card) return;
+    const c = card, a = link;
+    card = link = null;
+    c.classList.add('grow');
+    morph(c, a.getBoundingClientRect(), true).then(() => c.remove());
+  };
+  document.querySelectorAll('.jr-body a[href^="http"]').forEach(a => {
+    if (!PV[a.getAttribute('href')]) return;
+    if (hover) {
+      a.addEventListener('pointerenter', () => { clearTimeout(hideT); showT = setTimeout(() => show(a), 250); });
+      a.addEventListener('pointerleave', () => { clearTimeout(showT); hideT = setTimeout(hide, 350); });
+    }
+    a.addEventListener('click', e => { if (!hover && link !== a) { e.preventDefault(); show(a); } }); // touch: first tap previews, second opens
+  });
+  addEventListener('pointerdown', e => { if (card && !card.contains(e.target) && e.target !== link) hide(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
+  addEventListener('scroll', e => { if (card && !card.contains(e.target)) hide(); }, true); // the link moved away from its preview
+  addEventListener('resize', hide);
 }
 
 // Moments (the strip under Personal insights): each visit fades in one photo every 0.9s, once the words have begun, while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
