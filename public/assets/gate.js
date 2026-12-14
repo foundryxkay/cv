@@ -110,7 +110,11 @@
         method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' },
         body: JSON.stringify({ email: address, create_user: true }),
       });
-      if (r.status === 429) say('A link was sent very recently. Please wait a minute or two, then try again.', 'warn');
+      if (r.status === 429) {
+        // Supabase says "...you can only request this after 27 seconds" for the per-email interval; no number means the hourly cap
+        const wait = ((await r.json().catch(() => ({}))).msg || '').match(/(\d+) seconds?/)?.[1];
+        say(wait ? `A link was just sent. You can ask for another in ${wait} seconds.` : 'Too many links were sent in the last hour. Please try again later.', 'warn');
+      }
       else if (!r.ok) say('That didn\'t go through. Check the address and try again.', 'warn');
       else {
         say(`Sent. Open the link in the email to ${address} on this device, and the full CV appears here.`, 'ok');
