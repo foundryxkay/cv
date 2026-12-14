@@ -229,6 +229,13 @@ dialog::backdrop { background: rgba(3, 6, 12, .9); backdrop-filter: blur(4px); }
 .card { display: grid; gap: 4px; padding: 26px 20px; border-radius: var(--radius); background: rgba(15, 22, 38, .88);
   border: 1px solid var(--border); text-decoration: none; color: var(--text); transition: transform .25s var(--ease), border-color .25s; }
 .card:hover { transform: translateY(-4px); border-color: var(--accent); color: var(--text); }
+/* the three ways to reach Kay pulse, one after another, to invite a tap */
+.s-contact .card { animation: cta-pulse 2.4s ease-in-out infinite; }
+.s-contact .card:nth-child(2) { animation-delay: .8s; }
+.s-contact .card:nth-child(3) { animation-delay: 1.6s; }
+.s-contact .card:hover, .s-contact .card:focus-visible { animation: none !important; box-shadow: 0 0 26px rgba(79, 157, 255, .55); }
+@keyframes cta-pulse { 0%, 100% { border-color: var(--border); box-shadow: 0 0 0 rgba(79, 157, 255, 0); }
+  50% { border-color: var(--accent); box-shadow: 0 0 22px rgba(79, 157, 255, .45), inset 0 0 12px rgba(124, 212, 255, .12); } }
 .card span { color: var(--muted); font-size: .9rem; }
 .card strong { overflow-wrap: anywhere; }
 @media (max-width: 760px) { .contact-grid { grid-template-columns: 1fr; } }
@@ -589,6 +596,9 @@ dialog.intro::backdrop { background: var(--bg); }
   .chip { transition: background .3s, box-shadow .3s, opacity .35s, visibility 0s !important; }
   .orbit li.on .chip { transition: none !important; }
   .o-card.show { animation: o-glow 2.4s ease-in-out infinite !important; }
+  .s-contact .card { animation: cta-pulse 2.4s ease-in-out infinite !important; }
+  .s-contact .card:nth-child(2) { animation-delay: .8s !important; }
+  .s-contact .card:nth-child(3) { animation-delay: 1.6s !important; }
   .o-item { transition: opacity .2s, visibility 0s .2s !important; }
   .o-item.on { transition: opacity .4s .28s, visibility 0s !important; }
   .js .s-about.on .checks li strong { animation: chk-glow 1.4s ease calc(var(--wend, 4s) + var(--ci) * .55s) both !important; }
