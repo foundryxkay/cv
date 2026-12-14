@@ -71,19 +71,19 @@
 
   // Back from the email link: Supabase puts the new session (or why it failed) in the address's #fragment
   function fromLink() {
-    const h = new URLSearchParams(location.hash.slice(1));
+    const h = new URLSearchParams(location.hash.slice(1) || location.search.slice(1)); // Google errors can come back in ?query
     if (!h.has('access_token') && !h.has('error_code') && !h.has('error')) return '';
-    history.replaceState(null, '', location.pathname + location.search);
+    history.replaceState(null, '', location.pathname);
     if (h.has('access_token')) { save(session(Object.fromEntries(h))); return ''; }
     return h.get('error_code') === 'otp_expired'
-      ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
-      : 'That sign-in link didn\'t work. Enter your email for a new one.';
+      ? 'That sign-in link has expired or was already used. Please sign in again.'
+      : 'That sign-in didn\'t work. Please try again.';
   }
 
   async function start() {
     const linkError = fromLink();
     const result = await unlock().catch(() => 'signin');
-    if (result === 'expired') prompt('Your 14 days of access on this device are up. Enter your email for a new sign-in link.', 'warn');
+    if (result === 'expired') prompt('Your 14 days of access on this device are up. Please sign in again.', 'warn');
     else if (linkError) prompt(linkError, 'warn');
   }
 
@@ -96,6 +96,17 @@
   }, true);
   gate.addEventListener('click', e => { if (e.target === gate) gate.close(); }); // click on the backdrop
   document.getElementById('gateClose').addEventListener('click', () => gate.close());
+
+  // Google sign-in through Supabase; it comes back with the session in the #fragment, like the email link
+  document.getElementById('gateGoogle').addEventListener('click', async () => {
+    say('Opening Google…');
+    try {
+      const { url } = await config();
+      location.href = `${url}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+    } catch {
+      say('No connection. Please try again.', 'warn');
+    }
+  });
 
   form.addEventListener('submit', async e => {
     e.preventDefault();

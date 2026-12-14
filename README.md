@@ -12,8 +12,9 @@ public page, so it can't be uncovered by editing the page in the browser.
 
 ## How access works
 
-1. A visitor clicks anywhere and enters their email. Supabase Auth emails a sign-in link (sent from your Google account).
-2. Opening the link signs in that browser. `api/content` checks the session with Supabase and that the link was
+1. A visitor clicks anywhere, then signs in with Google or enters their email. Supabase Auth emails a sign-in link
+   (sent from your Google account).
+2. Finishing the Google sign-in, or opening the link, signs in that browser. `api/content` checks the session with Supabase and that the link was
    opened under 14 days ago, then sends the CV.
 3. After 14 days that device asks again, and a new link is sent, even for an email used before.
    A new device always needs its own link. Every email that has signed in is listed under
@@ -31,8 +32,16 @@ myaccount.google.com/apppasswords. Google caps sending at about 500 emails a day
   sender email = that same Google email (Gmail rewrites any other sender to it), sender name `Kay Choon Yip`.
 - Authentication → Rate Limits: raise "emails sent per hour" (the default is very low).
 - Authentication → URL Configuration: Site URL and Redirect URLs = your site address, e.g. `https://kaycv.vercel.app`.
+- Authentication → Sign In / Providers → Google: turn on, paste the Client ID and Client Secret from Google Cloud
+  (below), and copy the Callback URL it shows (`https://<project>.supabase.co/auth/v1/callback`).
 - Optional: edit the Magic Link and Confirm signup email templates to say what the link is for.
 - Copy Project URL and the anon (public) key from Project Settings → API.
+
+**Google Cloud** (console.cloud.google.com), for "Continue with Google": create a project, then
+- Google Auth Platform → Branding: app name (e.g. "Kay Choon Yip CV"), support email; Audience: External,
+  then **Publish app** (while it says "Testing", only test users you list can sign in).
+- Clients → Create client → Web application. Authorized redirect URI = the Supabase Callback URL above.
+  Copy the Client ID and Client Secret into Supabase.
 
 **Vercel** (vercel.com): import this GitHub repo (no framework, no build command; `vercel.json` sets the rest) and
 add these environment variables, then deploy:

@@ -678,3 +678,9 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
   .gate-row { flex-direction: column; }
 }
 @media print { .locked [data-slot], .locked .pager, .unlock { display: none !important; } }
+/* Google's sign-in button style: white, its four-colour G, dark text */
+.gate-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 48px; border-radius: 999px;
+  border: 1px solid #dadce0; background: #fff; color: #1f1f1f; font: inherit; font-weight: 600; cursor: pointer; transition: background .2s, box-shadow .2s; }
+.gate-google:hover { background: #f2f6fc; box-shadow: 0 0 14px rgba(79, 157, 255, .35); }
+.gate-or { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--muted); font-size: .85rem; }
+.gate-or::before, .gate-or::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
