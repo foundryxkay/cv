@@ -419,6 +419,7 @@ box.addEventListener('keydown', e => {
 
   const replay = () => { list.classList.remove('play'); void list.offsetWidth; list.classList.add('play'); };
   onEnter.journey = () => { // every visit starts closed: rows land first, then each accomplishment line glows in turn
+    list.classList.remove('paced');
     rows.forEach(r => { r.classList.remove('open'); r.querySelector('.jr-head').setAttribute('aria-expanded', 'false'); });
     replay();
   };
@@ -452,13 +453,17 @@ box.addEventListener('keydown', e => {
   const SCROLL = 2500;
   const toBottom = () => (tall() ? glideTo(screens[at], screens[at].scrollHeight, SCROLL) : null);
   const readTime = row => Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
+  const words = el => el.textContent.split(/\s+/).length;
   const readRow = async row => { // bring the opened role to the top and, if it's taller than the screen, scroll through it
     const sc = screens[at], top = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
-    const read = readTime(row);
+    const read = readTime(row), cols = [...row.querySelectorAll('.col')];
     await glideTo(sc, top(), 700);
+    // its sections (Strategic leadership, Solution execution, Business impact) appear one by one, each given its share of the time by length
+    const total = cols.reduce((t, c) => t + words(c), 0) || 1;
+    const reveal = async () => { for (const c of cols) { c.classList.add('shown'); await nap(read * words(c) / total); } };
     const extra = row.getBoundingClientRect().height - (sc.clientHeight - 100); // 100: room for the pager
-    if (extra > 0) { await nap(read * .4); await glideTo(sc, top() + extra, read * .45); await nap(read * .15); }
-    else await nap(read);
+    const scroll = async () => { if (extra > 0) { await nap(read * .4); await glideTo(sc, top() + extra, read * .45); } };
+    await Promise.all([reveal(), scroll()]);
   };
   // each screen: how long it takes (for the ring) and what it does
   const PHOTOS = 1200 + document.querySelectorAll('#gallery .g').length * 900 + 800; // the photo strip's fade-in and pan (Moments, below)
@@ -469,7 +474,10 @@ box.addEventListener('keydown', e => {
       len: () => 5500 + rows.reduce((t, r) => t + 1700 + readTime(r), 0),
       run: async () => {
         await nap(5500); // the rows land and each highlight glows
+        list.querySelectorAll('.col.shown').forEach(c => c.classList.remove('shown'));
+        list.classList.add('paced'); // sections wait for readRow to show them (style.css)
         for (const r of rows) { if (!r.classList.contains('open')) toggle(r); await nap(1000); await readRow(r); }
+        unpace();
       },
     },
     skills: { len: sc => 4500 + (tall(sc) ? SCROLL : 0) + 3000, run: async () => { await nap(4500); await toBottom(); await nap(3000); } },
@@ -482,9 +490,12 @@ box.addEventListener('keydown', e => {
     pauseBtn.classList.toggle('paused', v);
     pauseBtn.setAttribute('aria-label', v ? 'Resume the tour' : 'Pause the tour');
   };
+  // after the tour every section shows; 'paced' stays until the next visit so the open role doesn't replay its fade-in
+  const unpace = () => list.querySelectorAll('.col').forEach(c => c.classList.add('shown'));
   const stopTour = () => {
     if (!touring) return;
     touring = 0;
+    unpace();
     [...waits, ...glides].forEach(w => w.no(new Error('stopped')));
     waits = []; glides = [];
     ctl.hidden = true;

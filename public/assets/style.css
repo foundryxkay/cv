@@ -153,6 +153,9 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .js .jrow.open .col { animation: col-in .5s var(--ease) .2s both; }
 .js .jrow.open .col:nth-child(2) { animation-delay: .5s; }
 .js .jrow.open .col:nth-child(3) { animation-delay: .8s; }
+/* in the tour, an opened role's sections appear one by one as their reading time comes (script.js readRow) */
+.js .jrows.paced .jrow.open .col { animation: none !important; opacity: 0; translate: 0 14px; transition: opacity .6s ease, translate .6s var(--ease) !important; }
+.js .jrows.paced .jrow.open .col.shown { opacity: 1; translate: 0 0; }
 @keyframes col-in { from { opacity: 0; translate: 0 14px; } }
 .early { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 16px; align-items: center; padding: 10px 18px; }
 .early-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -243,7 +246,10 @@ dialog::backdrop { background: rgba(3, 6, 12, .9); backdrop-filter: blur(4px); }
 footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px solid var(--border); font-size: .9rem; }
 
 /* "Let's go through my journey": the tour button; while it plays, a countdown ring (fills clockwise to the next screen, pauses on press) and Stop */
-#tour { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; }
+#tour { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; animation: cta-pulse 2.4s ease-in-out infinite; } /* pulses like the Contact cards */
+.js #tour { font-size: .8rem; padding-left: 12px; }
+#tour svg { width: 28px; height: 28px; flex: none; }
+#tour:hover, #tour:focus-visible { animation: none !important; box-shadow: 0 0 22px rgba(79, 157, 255, .5); }
 .tour-ctl { position: fixed; z-index: 41; left: clamp(16px, 3vw, 40px); bottom: clamp(20px, 3.4vh, 34px); display: flex; align-items: center; gap: 10px; }
 .tour-pause { position: relative; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 0; cursor: pointer;
   background: rgba(15, 22, 38, .92); color: var(--text); backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
@@ -414,7 +420,7 @@ dialog.intro::backdrop { background: var(--bg); }
 .col li + li { margin-top: 8px; }
 .col a { white-space: nowrap; font-weight: 600; }
 /* Moments: a strip of photos under Personal insights that fills in one photo at a time (script.js) and pans sideways */
-.js .moments { margin-top: clamp(10px, 2vh, 18px); --gh: clamp(96px, 16vh, 170px); }
+.js .moments { margin-top: clamp(10px, 2vh, 18px); --gh: clamp(115px, 19.2vh, 204px); }
 .js .moments h3 { margin: 0 0 8px; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
 .js .moments h3 span { margin-left: 10px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); }
 .js .gallery { position: relative; grid-template-columns: none; grid-template-rows: 1fr; grid-auto-flow: column; gap: 10px;
@@ -444,7 +450,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .col { padding: 14px 16px; }
   .js .col ul { font-size: .88rem; line-height: 1.5; }
   .js .col li + li { margin-top: 5px; }
-  .js .moments { --gh: clamp(80px, 15vh, 130px); }
+  .js .moments { --gh: clamp(96px, 18vh, 156px); }
   .js .lead { margin-bottom: 10px; }
   .js .sk-card { padding: 14px 18px; }
   .js .sk-card .chips li { padding: 6px 12px; font-size: .85rem; }
@@ -476,6 +482,8 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .cta { gap: 8px; flex-wrap: nowrap; }
   .js .cta .btn { min-height: 44px; padding: 0 12px; font-size: .86rem; white-space: nowrap; }
   .js .cta .btn svg { width: 16px; }
+  .js #tour { font-size: .74rem; padding-left: 8px; gap: 6px; }
+  .js #tour svg { width: 24px; height: 24px; }
   .js .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
   .js .stat { padding: 6px 7px; }
   .js .stat strong { font-size: 1rem; }
@@ -546,7 +554,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .mm-leaves { gap: 3px; margin: 3px 0 0 6px; padding: 0 0 0 8px; }
   .js .mm-leaves li { padding: 1px 6px; font-size: .6rem; }
   /* moments */
-  .js .moments { --gh: clamp(64px, 11vh, 100px); margin-top: 8px; }
+  .js .moments { --gh: clamp(77px, 13.2vh, 120px); margin-top: 8px; }
   .js .moments h3 { margin-bottom: 5px; font-size: .7rem; }
   .js .moments h3 span { margin-left: 6px; font-size: .62rem; }
   .js .gallery { gap: 6px; height: var(--gh); padding-bottom: 0; }
@@ -596,7 +604,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .chip { transition: background .3s, box-shadow .3s, opacity .35s, visibility 0s !important; }
   .orbit li.on .chip { transition: none !important; }
   .o-card.show { animation: o-glow 2.4s ease-in-out infinite !important; }
-  .s-contact .card { animation: cta-pulse 2.4s ease-in-out infinite !important; }
+  .s-contact .card, #tour { animation: cta-pulse 2.4s ease-in-out infinite !important; }
   .s-contact .card:nth-child(2) { animation-delay: .8s !important; }
   .s-contact .card:nth-child(3) { animation-delay: 1.6s !important; }
   .o-item { transition: opacity .2s, visibility 0s .2s !important; }
@@ -624,7 +632,7 @@ dialog.intro::backdrop { background: var(--bg); }
 }
 /* the shortest phones */
 @media (max-width: 760px) and (max-height: 600px) {
-  .js .moments { --gh: 50px; margin-top: 5px; }
+  .js .moments { --gh: 60px; margin-top: 5px; }
   .js .about .checks li { padding-right: 28px; }
   .js .about .checks li::after { right: 5px; width: 18px; height: 18px; font-size: .66rem; }
   .js .s-skills h2 { margin-bottom: 4px; }
