@@ -54,6 +54,39 @@ add these environment variables, then deploy:
 
 Changing `ASSET_SECRET` makes every picture link already handed out stop working.
 
+## Activity log
+
+Each unlock records who signed in (or came back), when, how (Google or email link), the device and the city/country.
+While the CV is open it records the time spent on each screen and where people click. To review:
+
+- **`/admin.html`** on your site: people, every sign-in and visit, time per screen and the most clicked things.
+  It uses your sign-in from the CV page, so sign in there first with the owner email.
+- **`/?heatmap`**: the CV with everyone's clicks glowing over each screen, for your window's device type
+  (open it on a phone, or a narrow window, to see phone clicks). Your own reviewing isn't recorded.
+
+Set up once: Supabase → SQL Editor → New query, paste this with **your own email** in the last policy, and Run.
+
+```sql
+create table public.cv_events (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default now(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  email text not null default (auth.jwt() ->> 'email'),
+  kind text not null check (kind in ('visit', 'view', 'click')),
+  screen text, x real, y real, target text, ms integer,
+  signin boolean, method text, device text, country text, city text, ua text
+);
+alter table public.cv_events enable row level security;
+-- visitors can only add rows as themselves
+create policy "add own events" on public.cv_events for insert to authenticated
+  with check (user_id = auth.uid() and email = auth.jwt() ->> 'email');
+-- only the owner can read them (put your email here)
+create policy "owner reads" on public.cv_events for select to authenticated
+  using (auth.jwt() ->> 'email' = 'you@example.com');
+```
+
+Deleting a user in Supabase also deletes their activity.
+
 ## Edit
 
 Text is in `content/cv.html` (and the hero in `public/index.html`); interactions in `content/app.js`.

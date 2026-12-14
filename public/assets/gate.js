@@ -50,8 +50,9 @@
     if (!s?.access_token) return 'signin';
     if (s.expires_at - 60 < Date.now() / 1000) s = await refresh(s);
     if (!s) return forget(), 'signin';
-    let r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
-    if (r.status === 401 && (s = await refresh(s))) r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
+    const api = new URLSearchParams(location.search).has('heatmap') ? '/api/content?review' : '/api/content'; // the owner reviewing isn't a visit
+    let r = await fetch(api, { headers: { authorization: `Bearer ${s.access_token}` } });
+    if (r.status === 401 && (s = await refresh(s))) r = await fetch(api, { headers: { authorization: `Bearer ${s.access_token}` } });
     if (r.status === 403) return forget(), 'expired';
     if (r.status >= 500) return 'error'; // the site's fault, not the visitor's: keep the sign-in
     if (!r.ok) return forget(), 'signin';
@@ -61,7 +62,15 @@
     const doc = new DOMParser().parseFromString(data.html, 'text/html');
     doc.querySelectorAll('[data-part]').forEach(part =>
       document.querySelector(`[data-slot="${part.dataset.part}"]`)?.replaceWith(document.adoptNode(part)));
-    window.CV = { asset: f => data.assets[f] };
+    window.CV = {
+      asset: f => data.assets[f],
+      // for the activity log (content/app.js): the Supabase project and a current session token, refreshed when near expiry
+      db: async () => {
+        let t = load();
+        if (t && t.expires_at - 60 < Date.now() / 1000) t = await refresh(t);
+        return t && { ...(await config()), token: t.access_token };
+      },
+    };
     if (gate.open) gate.close();
     html.classList.remove('locked');
     const app = document.createElement('script');

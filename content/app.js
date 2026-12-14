@@ -49,6 +49,7 @@ const go = (i, plain) => {
     nextBtn.disabled = i === screens.length - 1;
     bar.style.transform = `scaleX(${i / (screens.length - 1)})`;
     history.replaceState(null, '', '#' + sc.id);
+    trackView(sc.id);
     onEnter[sc.id]?.();
   };
   if (!old || plain || !document.startViewTransition) return swap(); // first paint, a covered change, or no View Transitions
@@ -391,20 +392,28 @@ box.addEventListener('keydown', e => {
   const list = document.getElementById('jrows');
   const rows = [...list.querySelectorAll('.jrow:not(.early)')];
   const root = document.documentElement;
-  const toggle = row => {
+  // scroll the screen so the row shows: its top if asked (the tour), else only as far as needed to fit it above the pager
+  const fit = (row, toTop) => {
+    const sc = row.closest('.screen'), b = row.getBoundingClientRect(), v = sc.getBoundingClientRect();
+    const top = b.top - v.top - 8, bottom = b.bottom - v.bottom + 100; // 100: room for the pager
+    sc.scrollTop += top < 0 || toTop ? top : Math.min(top, Math.max(0, bottom));
+  };
+  const toggle = (row, toTop) => {
     const open = !row.classList.contains('open');
-    const apply = () => rows.forEach(r => {
-      r.classList.toggle('open', r === row && open);
-      r.querySelector('.jr-head').setAttribute('aria-expanded', r === row && open);
-    });
+    const apply = () => {
+      rows.forEach(r => {
+        r.classList.toggle('open', r === row && open);
+        r.querySelector('.jr-head').setAttribute('aria-expanded', r === row && open);
+      });
+      if (open) fit(row, toTop); // in the same step, so the morph opens the row and scrolls it into view together
+    };
     if (!document.startViewTransition) return apply();
-    const all = [...list.children];
+    const all = [list.previousElementSibling, ...list.children]; // the heading too, so it moves with the scroll
     all.forEach((r, k) => { r.style.viewTransitionName = `jrow${k}`; });
     root.classList.add('vt-rows'); // the rest of the page holds still (style.css)
     document.startViewTransition(apply).finished.finally(() => {
       all.forEach(r => { r.style.viewTransitionName = ''; });
       root.classList.remove('vt-rows');
-      if (open) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
   };
   rows.forEach(r => r.querySelector('.jr-head').addEventListener('click', () => toggle(r)));
@@ -476,7 +485,7 @@ box.addEventListener('keydown', e => {
         await nap(5500); // the rows land and each highlight glows
         list.querySelectorAll('.col.shown').forEach(c => c.classList.remove('shown'));
         list.classList.add('paced'); // sections wait for readRow to show them (style.css)
-        for (const r of rows) { if (!r.classList.contains('open')) toggle(r); await nap(1000); await readRow(r); }
+        for (const r of rows) { if (!r.classList.contains('open')) toggle(r, true); await nap(1000); await readRow(r); }
         unpace();
       },
     },
@@ -693,6 +702,78 @@ let fitWait = 0;
 addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(fitScreens, 150); });
 document.fonts.ready.then(fitScreens);
 fitScreens();
+
+// ---------- Activity log, for the owner's review (public/admin.html) ----------
+// Time on each screen and where people click, saved in Supabase (cv_events) every 15 s and when the page is hidden.
+// Click spots are fractions of the screen's content box, so they can be laid back over any window size (?heatmap, below).
+const heatmap = new URLSearchParams(location.search).has('heatmap');
+const device = () => (innerWidth <= 760 ? 'phone' : 'desktop');
+const queue = [];
+let viewId = '', viewT0 = performance.now();
+const closeView = () => {
+  const now = performance.now();
+  if (viewId && now - viewT0 > 300) queue.push({ kind: 'view', screen: viewId, ms: Math.round(now - viewT0), device: device() });
+  viewT0 = now;
+};
+function trackView(id) { if (!document.hidden) closeView(); viewId = id; viewT0 = performance.now(); } // go() calls this as each screen opens
+addEventListener('click', e => {
+  const sc = e.target.closest?.('.screen'), r = sc?.querySelector('.wrap').getBoundingClientRect();
+  const label = e.target.closest?.('a, button, .chip, .jr-head, .card, .g, h3, li');
+  queue.push({
+    kind: 'click', device: device(),
+    screen: sc?.id || (e.target.closest?.('.nav, .pager, .tour-ctl') ? 'controls' : 'other'),
+    x: r ? +((e.clientX - r.left) / r.width).toFixed(4) : null,
+    y: r ? +((e.clientY - r.top) / r.height).toFixed(4) : null,
+    target: label?.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) || null,
+  });
+}, true);
+const flush = async () => {
+  const rows = queue.splice(0);
+  if (!rows.length || heatmap) return; // reviewing the heatmap isn't a visit
+  const db = await CV.db?.().catch(() => null);
+  if (!db) return;
+  fetch(`${db.url}/rest/v1/cv_events?columns=kind,screen,x,y,target,ms,device`, {
+    method: 'POST', keepalive: true, body: JSON.stringify(rows),
+    headers: { apikey: db.anon, authorization: `Bearer ${db.token}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+  }).catch(() => {});
+};
+setInterval(flush, 15000);
+addEventListener('visibilitychange', () => { if (document.hidden) { closeView(); flush(); } else viewT0 = performance.now(); });
+addEventListener('pagehide', () => { if (!document.hidden) closeView(); flush(); });
+
+// ?heatmap (only the owner can read the log): everyone's clicks glow over each screen, for this window's device type,
+// with this screen's clicks, views and average time in a badge. Rows open or closed when clicked can shift Journey's spots.
+if (heatmap) CV.db().then(async db => {
+  const rows = await (await fetch(`${db.url}/rest/v1/cv_events?select=kind,screen,x,y,ms&kind=in.(click,view)&device=eq.${device()}&limit=50000`,
+    { headers: { apikey: db.anon, authorization: `Bearer ${db.token}` } })).json();
+  if (!Array.isArray(rows)) return;
+  document.documentElement.classList.add('heatmap');
+  const badge = document.createElement('div');
+  badge.className = 'hm-badge';
+  document.body.append(badge);
+  const draw = () => screens.forEach(sc => {
+    const wrap = sc.querySelector('.wrap');
+    const c = wrap.querySelector(':scope > .hm') || wrap.appendChild(Object.assign(document.createElement('canvas'), { className: 'hm' }));
+    const w = c.width = wrap.offsetWidth, h = c.height = wrap.offsetHeight, g = c.getContext('2d');
+    g.globalCompositeOperation = 'lighter'; // overlapping clicks add up from red to yellow to white
+    for (const r of rows) if (r.kind === 'click' && r.screen === sc.id && r.x != null) {
+      const x = r.x * w, y = r.y * h, spot = g.createRadialGradient(x, y, 0, x, y, 26);
+      spot.addColorStop(0, 'rgba(255, 80, 40, .6)');
+      spot.addColorStop(1, 'rgba(255, 80, 40, 0)');
+      g.fillStyle = spot;
+      g.fillRect(x - 26, y - 26, 52, 52);
+    }
+  });
+  const label = () => {
+    const id = screens[at].id, here = rows.filter(r => r.screen === id), views = here.filter(r => r.kind === 'view');
+    const avg = views.length ? Math.round(views.reduce((t, r) => t + r.ms, 0) / views.length / 1000) : 0;
+    badge.innerHTML = `<b>Heatmap</b> ${screens[at].dataset.title} · ${device()} · ${here.length - views.length} clicks · ${views.length} views, avg ${avg}s · <a href="${location.pathname}">Exit</a>`;
+  };
+  draw(); label();
+  setInterval(label, 500);
+  addEventListener('resize', () => setTimeout(draw, 300));
+  document.addEventListener('click', () => setTimeout(draw, 900)); // rows opening change a screen's height
+}).catch(() => {});
 
 // open the screen named in the address (#journey ...), else home
 go(Math.max(0, screens.findIndex(sc => '#' + sc.id === location.hash)));

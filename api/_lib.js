@@ -15,18 +15,41 @@ export const config = () => ({ url: env('SUPABASE_URL'), anon: env('SUPABASE_ANO
 export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
 
-// Who is asking: 200 for a valid Supabase session whose sign-in link was opened under 14 days ago,
+// Who is asking. status: 200 for a valid Supabase session whose sign-in (email link or Google) was under 14 days ago,
 // 403 when that sign-in is older (the visitor verifies again), 401 for anything else.
 export async function visitor(request) {
   const token = (request.headers.get('authorization') || '').match(/^Bearer (\S+)$/)?.[1];
-  if (!token) return 401;
+  if (!token) return { status: 401 };
   const { url, anon } = config();
   const r = await fetch(`${url}/auth/v1/user`, { headers: { authorization: `Bearer ${token}`, apikey: anon } }); // Supabase checks signature and expiry
-  if (!r.ok) return 401;
+  if (!r.ok) return { status: 401 };
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
-  // amr: how this session signed in, with the time; it stays the same when the session refreshes, so it marks when the link was opened
-  const signedIn = Math.max(0, ...(claims.amr || []).map(a => a.timestamp || 0));
-  return Date.now() / 1000 - signedIn > DAYS * 86400 ? 403 : 200;
+  // amr: how this session signed in, with the time; it stays the same when the session refreshes, so it marks when the sign-in happened
+  const amr = (claims.amr || []).reduce((a, b) => ((b.timestamp || 0) > (a.timestamp || 0) ? b : a), {});
+  const age = Date.now() / 1000 - (amr.timestamp || 0);
+  return { status: age > DAYS * 86400 ? 403 : 200, token, method: amr.method, fresh: age < 300 };
+}
+
+// One row in cv_events per unlock: who (filled in by the database from the session), device and place (from Vercel).
+// Written with the visitor's own session, which the table's rules allow only for their own rows. A failure never blocks the CV.
+export async function logVisit(request, v) {
+  const h = request.headers, { url, anon } = config();
+  const ua = h.get('user-agent') || '';
+  const row = {
+    kind: 'visit',
+    signin: v.fresh, // a sign-in in the last 5 minutes, rather than a return visit
+    method: v.method === 'oauth' ? 'google' : v.method === 'otp' ? 'email' : v.method,
+    device: /Mobi|Android|iPhone|iPad/.test(ua) ? 'phone' : 'desktop',
+    country: h.get('x-vercel-ip-country'),
+    city: h.get('x-vercel-ip-city') && decodeURIComponent(h.get('x-vercel-ip-city')),
+    ua: ua.slice(0, 300),
+  };
+  try {
+    await fetch(`${url}/rest/v1/cv_events`, {
+      method: 'POST', body: JSON.stringify(row),
+      headers: { apikey: anon, authorization: `Bearer ${v.token}`, 'content-type': 'application/json', prefer: 'return=minimal' },
+    });
+  } catch { /* the table may not exist yet */ }
 }
 
 // Signed links to the locked pictures and audio, so <img> and <audio> can load them without the session token
