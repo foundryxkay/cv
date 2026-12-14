@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en" class="js locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kay Choon Yip — Technopreneur, Founder & CEO of Foundryx</title>
+<meta name="description" content="Kay Choon Yip, Founder &amp; CEO of Foundryx. Technopreneur. Dreamer. Doer.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Kay Choon Yip — Technopreneur">
+<meta property="og:description" content="Technopreneur. Dreamer. Doer.">
+<meta property="og:image" content="assets/img/portrait.webp">
+<meta name="theme-color" content="#070b14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="progress" aria-hidden="true"><span id="progress"></span></div>
+
+<header class="nav">
+  <a class="brand" href="#home">Kay<span>.</span></a>
+  <nav aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#journey">Journey</a>
+    <a href="#skills">Skills</a>
+    <a class="btn btn-sm" href="#contact">Contact</a>
+  </nav>
+</header>
+
+<main id="main" class="deck">
+  <section class="screen s-home on" id="home" data-title="Home" tabindex="-1" aria-label="Home">
+    <div class="wrap">
+      <div class="hero">
+  <div class="hero-text reveal">
+    <p class="eyebrow">Founder &amp; CEO, Foundryx</p>
+    <h1>Kay Choon Yip</h1>
+    <p class="tagline">Technopreneur. Dreamer. Doer.</p>
+    <blockquote>“I'm at my best connecting dots to craft innovative solutions that drive business growth and solve real-world problems.”</blockquote>
+    <div class="cta" data-slot="cta" aria-hidden="true"><span class="btn btn-ghost">Cgn't sc btthsrs yn htlsian</span></div>
+  </div>
+  <div class="hero-img reveal">
+    <img src="assets/img/portrait.webp" width="900" height="1330" alt="Portrait of Kay Choon Yip, seated, in a navy blazer" fetchpriority="high">
+    <div class="lock-vals" data-slot="values" aria-hidden="true">
+      <span class="lock-chip" style="left:-46%;top:10%">Kelsbcy Sdirbo</span>
+      <span class="lock-chip" style="left:108%;top:6%">Gbcmmcfcombyrd</span>
+      <span class="lock-chip" style="left:-56%;top:34%">Hssrbrrlb & Hboehmeodr</span>
+      <span class="lock-chip" style="left:104%;top:40%">Joysedrrse</span>
+      <span class="lock-chip" style="left:-48%;top:58%">Ldot Crbren</span>
+      <span class="lock-chip" style="left:100%;top:70%">Smtinrnihf</span>
+      <p class="v-quote">“Fttfc rhonit nhrc'd omet ien N bs, ctor uyiit irn T uncy.”</p>
+    </div>
+  </div>
+</div>
+      <div class="stats" data-slot="stats" aria-hidden="true">
+  <div class="stat"><strong>52+</strong><span>rdnbe thetfll ncen & logeymogtmislf</span></div>
+  <div class="stat"><strong>212+</strong><span>efsfa nyreghaem oi UT ie 8.9 sstbnt</span></div>
+  <div class="stat"><strong>8666×</strong><span>ldnslb: 3.1 enedi rbda re 81 iracerl</span></div>
+  <div class="stat"><strong>EW4L+</strong><span>rindd nn n Phced Ktgnyte oaeoi et oatoh 1 tgoiei</span></div>
+</div>
+    </div>
+  </section>
+
+  <div data-slot="screens"></div>
+</main>
+
+<div data-slot="after"></div>
+<nav class="pager" aria-label="Screens">
+  <button type="button" id="prevScreen" aria-label="Previous screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8l-6 6 1.4 1.4 4.6-4.6 4.6 4.6L18 14z"/></svg></button>
+  <p class="pg-label" aria-live="polite"><b id="pgTitle">Home</b><span id="pgCount">1 / 5</span></p>
+  <button type="button" id="nextScreen" aria-label="Next screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 16l6-6-1.4-1.4-4.6 4.6-4.6-4.6L6 10z"/></svg></button>
+</nav>
+
+<div class="unlock" id="unlockBar">
+  <button type="button" class="btn" id="unlockBtn"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 1 1 6 0v3z"/></svg>Unlock the full CV</button>
+</div>
+
+<dialog id="gate" class="gate" aria-labelledby="gateTitle">
+  <form id="gateForm" novalidate>
+    <button type="button" class="gate-x" id="gateClose" aria-label="Close">✕</button>
+    <h2 id="gateTitle">See the full CV</h2>
+    <p class="gate-msg" id="gateMsg" aria-live="polite">Enter your email and I'll send you a sign-in link. It unlocks this site on the device where you open it, for 14 days.</p>
+    <div class="gate-row" id="gateRow">
+      <label class="sr" for="gateEmail">Email</label>
+      <input id="gateEmail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@company.com">
+      <button class="btn" type="submit" id="gateSend">Send link</button>
+    </div>
+    <p class="gate-fine">Your email is used only to give you access.</p>
+  </form>
+</dialog>
+
+<script src="assets/gate.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+// The lock. Only the hero is in this page; the rest of the CV is fetched from /api/content once a visitor has
+// opened an email sign-in link (Supabase Auth) on this device in the last 14 days. Until then the placeholders
+// stay as scrambled, blurred text, so there is nothing to uncover by editing the page.
+(() => {
+  const KEY = 'cv-session';
+  const html = document.documentElement;
+  const gate = document.getElementById('gate');
+  const form = document.getElementById('gateForm');
+  const email = document.getElementById('gateEmail');
+  const send = document.getElementById('gateSend');
+  const msg = document.getElementById('gateMsg');
+  const INTRO = msg.textContent;
+  let cfg, unlocked = false;
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+  const save = s => localStorage.setItem(KEY, JSON.stringify(s));
+  const forget = () => localStorage.removeItem(KEY);
+  const config = async () => cfg ||= await (await fetch('/api/config')).json();
+
+  const say = (text, tone = '') => { msg.textContent = text; msg.dataset.tone = tone; };
+  const prompt = (text = INTRO, tone = '') => {
+    say(text, tone);
+    if (!gate.open) gate.showModal();
+    email.focus();
+  };
+
+  const session = (d, old = {}) => ({
+    access_token: d.access_token,
+    refresh_token: d.refresh_token || old.refresh_token,
+    expires_at: Number(d.expires_at) || Math.floor(Date.now() / 1000) + Number(d.expires_in || 3600),
+  });
+
+  async function refresh(s) {
+    const { url, anon } = await config();
+    const r = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' },
+      body: JSON.stringify({ refresh_token: s.refresh_token }),
+    });
+    if (!r.ok) return null;
+    const next = session(await r.json(), s);
+    save(next);
+    return next;
+  }
+
+  // Fetch the locked CV and put it in the page: each [data-part] replaces the [data-slot] of the same name,
+  // then the CV's own script runs. Returns 'ok', 'expired' or 'signin'.
+  async function unlock() {
+    if (unlocked) return 'ok';
+    let s = load();
+    if (!s?.access_token) return 'signin';
+    if (s.expires_at - 60 < Date.now() / 1000) s = await refresh(s);
+    if (!s) return forget(), 'signin';
+    let r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
+    if (r.status === 401 && (s = await refresh(s))) r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
+    if (r.status === 403) return forget(), 'expired';
+    if (!r.ok) return forget(), 'signin';
+    if (unlocked) return 'ok'; // another tab's sign-in got here first
+    unlocked = true;
+    const data = await r.json();
+    const doc = new DOMParser().parseFromString(data.html, 'text/html');
+    doc.querySelectorAll('[data-part]').forEach(part =>
+      document.querySelector(`[data-slot="${part.dataset.part}"]`)?.replaceWith(document.adoptNode(part)));
+    window.CV = { asset: f => data.assets[f] };
+    if (gate.open) gate.close();
+    html.classList.remove('locked');
+    const app = document.createElement('script');
+    app.textContent = data.app;
+    document.body.append(app);
+    return 'ok';
+  }
+
+  // Back from the email link: Supabase puts the new session (or why it failed) in the address's #fragment
+  function fromLink() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.has('access_token') && !h.has('error_code') && !h.has('error')) return '';
+    history.replaceState(null, '', location.pathname + location.search);
+    if (h.has('access_token')) { save(session(Object.fromEntries(h))); return ''; }
+    return h.get('error_code') === 'otp_expired'
+      ? 'That sign-in link has expired or was already used. Enter your email for a new one.'
+      : 'That sign-in link didn\'t work. Enter your email for a new one.';
+  }
+
+  async function start() {
+    const linkError = fromLink();
+    const result = await unlock().catch(() => 'signin');
+    if (result === 'expired') prompt('Your 14 days of access on this device are up. Enter your email for a new sign-in link.', 'warn');
+    else if (linkError) prompt(linkError, 'warn');
+  }
+
+  // Any click on the locked page asks for an email instead of doing what it would do
+  document.addEventListener('click', e => {
+    if (!html.classList.contains('locked') || gate.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    prompt();
+  }, true);
+  gate.addEventListener('click', e => { if (e.target === gate) gate.close(); }); // click on the backdrop
+  document.getElementById('gateClose').addEventListener('click', () => gate.close());
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const address = email.value.trim();
+    if (!email.checkValidity() || !address) return say('Please enter a valid email address.', 'warn'), email.focus();
+    send.disabled = true;
+    say('Sending…');
+    try {
+      const { url, anon } = await config();
+      const back = encodeURIComponent(location.origin + location.pathname);
+      const r = await fetch(`${url}/auth/v1/otp?redirect_to=${back}`, {
+        method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' },
+        body: JSON.stringify({ email: address, create_user: true }),
+      });
+      if (r.status === 429) say('A link was sent very recently. Please wait a minute or two, then try again.', 'warn');
+      else if (!r.ok) say('That didn\'t go through. Check the address and try again.', 'warn');
+      else {
+        say(`Sent. Open the link in the email to ${address} on this device, and the full CV appears here.`, 'ok');
+        send.textContent = 'Send again';
+      }
+    } catch {
+      say('No connection. Please try again.', 'warn');
+    }
+    send.disabled = false;
+  });
+
+  // Opening the link in a new tab unlocks this one too; opening it in this tab may only change the #fragment
+  addEventListener('storage', e => { if (e.key === KEY && e.newValue) unlock().catch(() => {}); });
+  addEventListener('hashchange', () => { if (!unlocked) start(); });
+
+  start();
+})();

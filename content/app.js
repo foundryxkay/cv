@@ -1,3 +1,5 @@
+// The CV's interactions. Served by /api/content to verified visitors only and run by public/assets/gate.js,
+// once the locked markup (content/cv.html) is in the page. CV.asset(path) gives a signed link to a file in content/.
 document.documentElement.classList.add('js');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 document.getElementById('year').textContent = new Date().getFullYear();
@@ -306,7 +308,7 @@ box.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') show(cur - 1);
 });
 
-// Intro player: plays each .scene in turn with its recorded line (assets/audio/intro-N.mp3) and caption.
+// Intro player: plays each .scene in turn with its recorded line (content/audio/intro-N.mp3, via CV.asset) and caption.
 // A scene moves on when its audio ends; if the audio can't load, a timer from the caption's word count takes over.
 {
   const intro = document.getElementById('intro');
@@ -342,7 +344,7 @@ box.addEventListener('keydown', e => {
     cap.textContent = say;
     est = say.split(/\s+/).length / 2.6 * 1000;
     left = est * 2 + 3000; // safety net until the audio reports its length
-    audio.src = `assets/audio/intro-${n + 1}.mp3`;
+    audio.src = CV.asset(`audio/intro-${n + 1}.mp3`);
     audio.play().catch(() => {});
   };
   const tick = () => {
@@ -545,7 +547,7 @@ box.addEventListener('keydown', e => {
     el.setAttribute('aria-label', `Preview: ${d.title}`);
     const media = document.createElement('div');
     media.className = 'pv-media' + (d.tall || d.show ? ' tall' : '');
-    media.innerHTML = d.img ? `<img src="assets/img/${d.img}.webp" alt="">` : `<span class="pv-glyph">${d.glyph}</span>`;
+    media.innerHTML = d.img ? `<img src="${CV.asset(`img/${d.img}.webp`)}" alt="">` : `<span class="pv-glyph">${d.glyph}</span>`;
     const embed = d.play || d.show;
     if (embed) {
       const btn = document.createElement('button');

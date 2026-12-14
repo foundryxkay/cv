@@ -1,17 +1,50 @@
 # Kay Choon Yip — Interactive CV
 
-Static one-page CV site (plain HTML/CSS/JS, no build step). Content comes from `Kay_CV_Apr26V1.pptx`.
+A private one-page CV. Anyone can see the hero (name, title, tagline, quote, photo); the rest stays blurred,
+scrambled placeholder text until the visitor signs in with an email link. The real content is never in the
+public page, so it can't be uncovered by editing the page in the browser.
 
-- `index.html` — all content (edit text here)
-- `assets/style.css`, `assets/script.js` — styling and interactions
-- `assets/img/` — photos, converted to WebP
+- `public/` — what everyone gets: `index.html` (hero + placeholders + sign-in dialog), `assets/style.css`,
+  `assets/gate.js` (the lock), the portrait and background
+- `content/` — the locked CV: `cv.html` (markup), `app.js` (interactions), `img/`, `audio/`. Only the API serves it.
+- `api/` — Vercel functions: `config` (Supabase project), `content` (the locked CV, for a verified visitor),
+  `asset` (one picture or audio file, through a signed link that lasts 12 hours)
 
-## Preview locally
+## How access works
 
-    python3 -m http.server 8000   # then open http://localhost:8000
+1. A visitor clicks anywhere and enters their email. Supabase Auth emails a sign-in link (sent through Resend).
+2. Opening the link signs in that browser. `api/content` checks the session with Supabase and that the link was
+   opened under 14 days ago, then sends the CV.
+3. After 14 days that device asks again, and a new link is sent, even for an email used before.
+   A new device always needs its own link. Every email that has signed in is listed under
+   Supabase → Authentication → Users.
 
-## Publish on GitHub Pages
+## Set up (once)
 
-Repo **Settings → Pages → Build and deployment → Source: Deploy from a branch**, pick the branch and `/ (root)`, save.
-The site appears at `https://<user>.github.io/<repo>/` within a minute or two.
+**Resend** (resend.com): add and verify your domain (e.g. foundryx.my) with the DNS records it shows, then create an API key.
 
+**Supabase** (supabase.com): create a project, then
+- Authentication → Sign In / Providers: Email on, "Allow new users to sign up" on, "Confirm email" on.
+- Authentication → Emails → SMTP Settings: enable custom SMTP. Host `smtp.resend.com`, port `465`, user `resend`,
+  password = the Resend API key, sender e.g. `cv@foundryx.my`, sender name `Kay Choon Yip`.
+- Authentication → Rate Limits: raise "emails sent per hour" (the default is very low).
+- Authentication → URL Configuration: Site URL and Redirect URLs = your site address, e.g. `https://kaycv.vercel.app`.
+- Optional: edit the Magic Link and Confirm signup email templates to say what the link is for.
+- Copy Project URL and the anon (public) key from Project Settings → API.
+
+**Vercel** (vercel.com): import this GitHub repo (no framework, no build command; `vercel.json` sets the rest) and
+add these environment variables, then deploy:
+
+| Name | Value |
+|---|---|
+| `SUPABASE_URL` | Project URL, e.g. `https://abcd.supabase.co` |
+| `SUPABASE_ANON_KEY` | the anon public key |
+| `ASSET_SECRET` | any long random string, e.g. from `openssl rand -base64 32` |
+
+Changing `ASSET_SECRET` makes every picture link already handed out stop working.
+
+## Edit
+
+Text is in `content/cv.html` (and the hero in `public/index.html`); interactions in `content/app.js`.
+Each `data-part` in `cv.html` replaces the placeholder with the same `data-slot` in `public/index.html`.
+Previewing needs the API, so run `vercel dev` with the variables above.

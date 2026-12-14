@@ -1,50 +1,6 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kay Choon Yip — Technopreneur, Founder & CEO of Foundryx</title>
-<meta name="claude:search" content="A one-screen interactive CV for a technology executive and founder, shown as full-screen slides that animate from one to the next. Visitors start on headline stats and six leadership values that open one by one around the portrait, then move through a career timeline whose rows open into role highlights, skills, and a photo collage that builds itself and scrolls sideways. Dark navy design with blue accents, like a personal portfolio or resume website.">
-<meta name="description" content="Kay Choon Yip: technopreneur with nearly two decades leading digital transformation, AI adoption and innovation across listed companies and startups in Malaysia.">
-<meta property="og:title" content="Kay Choon Yip — Technopreneur">
-<meta property="og:description" content="Founder & CEO of Foundryx. Nearly two decades turning IT chaos into streamlined digital awesomeness.">
-<meta property="og:image" content="assets/img/forward-thinking.webp">
-<meta name="theme-color" content="#070b14">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css">
-</head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<div class="progress" aria-hidden="true"><span id="progress"></span></div>
-
-<header class="nav">
-  <a class="brand" href="#home">Kay<span>.</span></a>
-  <nav aria-label="Sections">
-    <a href="#about">About</a>
-    <a href="#journey">Journey</a>
-    <a href="#skills">Skills</a>
-    <a class="btn btn-sm" href="#contact">Contact</a>
-  </nav>
-</header>
-
-<main id="main" class="deck">
-  <section class="screen s-home" id="home" data-title="Home" tabindex="-1" aria-label="Home">
-    <div class="wrap">
-      <div class="hero">
-  <div class="hero-text reveal">
-    <p class="eyebrow">Founder &amp; CEO, Foundryx</p>
-    <h1>Kay Choon Yip</h1>
-    <p class="tagline">Technopreneur. Dreamer. Doer.</p>
-    <blockquote>“I'm at my best connecting dots to craft innovative solutions that drive business growth and solve real-world problems.”</blockquote>
-    <div class="cta">
-      <button class="btn btn-play" id="playIntro" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let me do the intro.</button>
-      <button type="button" class="btn btn-ghost" id="tour"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let's go through my journey</button>
-    </div>
-  </div>
-  <div class="hero-img reveal">
-    <img src="assets/img/portrait.webp" width="900" height="1330" alt="Portrait of Kay Choon Yip, seated, in a navy blazer" fetchpriority="high">
+<!-- The locked part of the CV. Never served as a file: /api/content sends it, with signed picture links, only to a verified visitor.
+     Each element with data-part replaces the placeholder with the same data-slot in public/index.html. -->
+<div data-part="values" style="display: contents">
     <div class="o-card">
       <div class="o-item"><h3>Problem Solver</h3><ul><li>Loves connecting the dots between ideas, people, and solutions.</li><li>Balances big picture thinking with sharp attention to detail.</li></ul></div>
       <div class="o-item"><h3>Interdependent</h3><ul><li>Recognizes the value of culture and collaborative efforts.</li><li>Makes impactful decisions that collectively benefit stakeholders.</li></ul></div>
@@ -64,17 +20,18 @@
       </ul>
     </div>
     <p class="v-quote">“These values aren't just who I am, they guide how I lead.”</p>
-  </div>
 </div>
-      <div class="stats" aria-label="Highlights">
+    <div class="cta" data-part="cta">
+      <button class="btn btn-play" id="playIntro" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let me do the intro.</button>
+      <button type="button" class="btn btn-ghost" id="tour"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let's go through my journey</button>
+    </div>
+      <div class="stats" aria-label="Highlights" data-part="stats">
   <div class="stat reveal"><strong><span data-count="18">18</span>+</strong><span><b>years</b> leading tech &amp; transformation</span></div>
   <div class="stat reveal"><strong><span data-count="750">750</span>+</strong><span>users <b>onboarded to AI</b> in 2.5 months</span></div>
   <div class="stat reveal"><strong><span data-count="1200">1200</span>×</strong><span><b>faster</b>: 3.5 hours down to 10 seconds</span></div>
   <div class="stat reveal"><strong>RM<span data-count="1">1</span>M+</strong><span><b>saved</b> on a Smart Factory built in under 3 months</span></div>
 </div>
-    </div>
-  </section>
-
+<div data-part="screens" style="display: contents">
   <section class="screen s-about" id="about" data-title="About" tabindex="-1" aria-labelledby="h-about">
     <div class="wrap">
       <div class="about">
@@ -246,8 +203,8 @@
       <p class="copy reveal">© <span id="year">2026</span> Kay Choon Yip</p>
     </div>
   </section>
-</main>
-
+</div>
+<div data-part="after" style="display: contents">
 <div class="tour-ctl" id="tourCtl" hidden>
   <button type="button" class="tour-pause" id="tourPause" aria-label="Pause the tour">
     <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="ring-fill" id="tourRing" cx="22" cy="22" r="19" pathLength="100"/></svg>
@@ -256,12 +213,6 @@
   </button>
   <button type="button" class="tour-stop" id="tourStop"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 7h10v10H7z"/></svg>Stop the tour</button>
 </div>
-<nav class="pager" aria-label="Screens">
-  <button type="button" id="prevScreen" aria-label="Previous screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8l-6 6 1.4 1.4 4.6-4.6 4.6 4.6L18 14z"/></svg></button>
-  <p class="pg-label" aria-live="polite"><b id="pgTitle">Home</b><span id="pgCount">1 / 5</span></p>
-  <button type="button" id="nextScreen" aria-label="Next screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 16l6-6-1.4-1.4-4.6 4.6-4.6-4.6L6 10z"/></svg></button>
-</nav>
-
 <dialog id="lightbox" aria-label="Enlarged photo">
     <img alt="">
     <p class="caption"></p>
@@ -349,6 +300,4 @@
 </dialog>
 
 
-<script src="assets/script.js"></script>
-</body>
-</html>
+</div>
