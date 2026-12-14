@@ -145,12 +145,11 @@ let counted = false;
 const orbit = document.querySelector('.orbit');
 const photo = document.querySelector('.hero-img img');
 const oChips = [...orbit.querySelectorAll(':scope > ul > li')];
-const vals = oChips.map(li => [li.querySelector('b').innerHTML, li.querySelector('.o-desc ul').innerHTML]);
-const oCard = orbit.querySelector('.o-card');
+const oCard = document.querySelector('.o-card'), oItems = [...oCard.children]; // the descriptions, shown on the bottom of the photo
 // Values ring: six places round the photo, listed counter-clockwise from the focus place (right side, middle).
-// The value in focus opens for 1.5s while the others float slowly on; then every value glides one place on.
+// The value in focus lights up for 2.5s, its description on the bottom of the photo, while the others float slowly on; then every value glides one place on.
 const SLOTS = [[1, .40], [1, .10], [0, .06], [0, .30], [0, .52], [1, .70]]; // [right side?, height on the photo]
-const PAUSE = 1500, MOVE = 900, STEP = PAUSE + MOVE, DRIFT = .14, GAP = 16;
+const PAUSE = 2500, MOVE = 900, STEP = PAUSE + MOVE, DRIFT = .14, GAP = 16;
 const glide = t => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 let ringRaf = 0, ringT0 = 0, heldAt = 0, focus = -1, widths = [];
 const placeOf = (k, n) => (6 - k + n) % 6; // value k reaches the focus place at step k
@@ -161,21 +160,12 @@ const along = (s, k, p, W, H) => { // p of the way from place s to the next
   const cx = W / 2 - widths[k] / 2, cy = s === 1 ? -.16 * H : .9 * H, q = 1 - p; // arc over the head, or under the photo
   return [q * q * x0 + 2 * q * p * cx + p * p * x1, q * q * y0 + 2 * q * p * cy + p * p * y1];
 };
-// the open card's width: whatever room there is to the window's edge (narrow windows slide it back over the photo)
-const fit = li => {
-  const avail = innerWidth - li.firstElementChild.getBoundingClientRect().left - 14;
-  li.style.setProperty('--ow', `${Math.max(150, Math.min(230, avail))}px`);
-  li.style.setProperty('--ox', `${Math.max(0, 150 - avail)}px`);
-};
 const setFocus = k => {
   if (k === focus) return;
   focus = k;
-  if (k >= 0) fit(oChips[k]);
   oChips.forEach((c, j) => c.classList.toggle('on', j === k));
-  oCard.classList.toggle('show', k >= 0); // phones: the description shows in the card under the photo
-  if (k < 0) return;
-  [oCard.querySelector('h3').innerHTML, oCard.querySelector('ul').innerHTML] = vals[k];
-  oCard.classList.remove('swap'); void oCard.offsetWidth; oCard.classList.add('swap');
+  oItems.forEach((c, j) => c.classList.toggle('on', j === k));
+  oCard.classList.toggle('show', k >= 0);
 };
 const ring = now => {
   if (screens[at].id !== 'home') return;
@@ -213,7 +203,7 @@ onEnter.home = () => {
   ringT0 = performance.now() + 1400; // first value opens once they have all appeared
   ring(performance.now());
 };
-addEventListener('resize', () => { widths = oChips.map((li, k) => (li.classList.contains('on') ? widths[k] : li.firstElementChild.offsetWidth)); });
+addEventListener('resize', () => { widths = oChips.map(li => li.firstElementChild.offsetWidth); });
 
 // About: wrap each word in a span (keeping <strong> and the list) so the words morph in one after another (style.css .w)
 {
@@ -371,14 +361,14 @@ box.addEventListener('keydown', e => {
   });
 }
 
-// Moments: each visit fades the collage in one photo every 0.9s while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
+// Moments (the strip under Personal insights): each visit fades in one photo every 0.9s, once the words have begun, while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
 {
   const gal = document.getElementById('gallery');
   const items = [...gal.children];
   const STEP = 900;
   let raf = 0, auto = true;
   ['wheel', 'touchstart', 'pointerdown'].forEach(t => gal.addEventListener(t, () => { auto = false; }, { passive: true }));
-  onEnter.moments = () => {
+  onEnter.about = () => {
     cancelAnimationFrame(raf);
     items.forEach(g => g.classList.remove('in'));
     gal.scrollLeft = 0;
@@ -388,11 +378,13 @@ box.addEventListener('keydown', e => {
     const dist = Math.max(0, far - gal.clientWidth + 12);
     const k0 = Math.max(0, items.findIndex(g => g.offsetLeft + g.offsetWidth > gal.clientWidth) - 1);
     const from = k0 * STEP, to = items.length * STEP;
-    const t0 = performance.now();
+    const t0 = performance.now() + 1200; // after the clear photo has had its moment
     let shown = -1;
     const frame = now => {
-      if (screens[at].id !== 'moments') return;
-      const ms = now - t0, k = Math.min(Math.floor(ms / STEP), items.length - 1);
+      if (screens[at].id !== 'about') return;
+      const ms = now - t0;
+      if (ms < 0) { raf = requestAnimationFrame(frame); return; }
+      const k = Math.min(Math.floor(ms / STEP), items.length - 1);
       while (shown < k) items[++shown].classList.add('in');
       const p = Math.min(Math.max((ms - from) / (to - from), 0), 1);
       if (auto && dist) gal.scrollLeft = dist * p * p * (3 - 2 * p); // smoothstep: eases in and out, no jumps
