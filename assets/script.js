@@ -23,7 +23,8 @@ screens.forEach(sc => sc.querySelectorAll('.reveal').forEach((el, i) => el.style
 const CARDS = '.stat, .about-img, .checks li, .jrow, .sk-card, .contact-grid .card';
 const morphPairs = (from, to) => {
   const a = [...from.querySelectorAll(CARDS)], b = [...to.querySelectorAll(CARDS)];
-  return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')], ...b.slice(0, a.length).map((el, k) => [`card${k}`, a[k], el])];
+  const cards = to.id === 'journey' ? [] : b.slice(0, a.length).map((el, k) => [`card${k}`, a[k], el]); // Journey brings its rows in itself
+  return [['title', from.querySelector('h1, h2'), to.querySelector('h1, h2')], ...cards];
 };
 const name = (el, n) => { if (el) el.style.viewTransitionName = n; };
 let vtRun = 0;
@@ -142,47 +143,77 @@ const countUp = el => {
 };
 let counted = false;
 const orbit = document.querySelector('.orbit');
-const vals = [...orbit.querySelectorAll(':scope > ul > li')].map(li => [li.querySelector('b').innerHTML, li.querySelector('.o-desc ul').innerHTML]);
-const oCard = orbit.querySelector('.o-card'), oChips = [...orbit.querySelectorAll(':scope > ul > li')];
-let spotWait = 0, spotTimer = 0;
-const cycle = k => { // light value k now, then the next every 3.5s while Home is open
-  clearInterval(spotTimer);
-  spot(k);
-  spotTimer = setInterval(() => (screens[at].id === 'home' ? spot(k = (k + 1) % vals.length) : clearInterval(spotTimer)), 3500);
+const photo = document.querySelector('.hero-img img');
+const oChips = [...orbit.querySelectorAll(':scope > ul > li')];
+const vals = oChips.map(li => [li.querySelector('b').innerHTML, li.querySelector('.o-desc ul').innerHTML]);
+const oCard = orbit.querySelector('.o-card');
+// Values ring: six places round the photo, listed counter-clockwise from the focus place (right side, middle).
+// The value in focus opens for 1.5s while the others float slowly on; then every value glides one place on.
+const SLOTS = [[1, .40], [1, .10], [0, .06], [0, .30], [0, .52], [1, .70]]; // [right side?, height on the photo]
+const PAUSE = 1500, MOVE = 900, STEP = PAUSE + MOVE, DRIFT = .14, GAP = 16;
+const glide = t => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+let ringRaf = 0, ringT0 = 0, heldAt = 0, focus = -1, widths = [];
+const placeOf = (k, n) => (6 - k + n) % 6; // value k reaches the focus place at step k
+const spotXY = (s, k, W, H) => [SLOTS[s][0] ? W + GAP : -GAP - widths[k], SLOTS[s][1] * H];
+const along = (s, k, p, W, H) => { // p of the way from place s to the next
+  const n = (s + 1) % 6, [x0, y0] = spotXY(s, k, W, H), [x1, y1] = spotXY(n, k, W, H);
+  if (SLOTS[s][0] === SLOTS[n][0]) return [x0 + (x1 - x0) * p, y0 + (y1 - y0) * p];
+  const cx = W / 2 - widths[k] / 2, cy = s === 1 ? -.16 * H : .9 * H, q = 1 - p; // arc over the head, or under the photo
+  return [q * q * x0 + 2 * q * p * cx + p * p * x1, q * q * y0 + 2 * q * p * cy + p * p * y1];
 };
-oChips.forEach((c, j) => ['mouseenter', 'focusin', 'click'].forEach(t => c.addEventListener(t, () => { clearTimeout(spotWait); cycle(j); })));
-// size a chip's expanded card to the free space beside it: up to the hero text on the left, up to the window edge on the right
-const heroText = [...document.querySelectorAll('.hero-text .eyebrow, .hero-text h1, .hero-text .tagline, .hero-text blockquote, .hero-text .cta > :not([hidden])')];
+// the open card's width: whatever room there is to the window's edge (narrow windows slide it back over the photo)
 const fit = li => {
-  const a = li.firstElementChild, r = a.getBoundingClientRect();
-  const m = (r.top + r.bottom) / 2, c = li.classList;
-  const [y0, y1] = c.contains('t') ? [r.top - 10, r.top + 160] : c.contains('b') ? [r.bottom - 160, r.bottom + 10] : [m - 85, m + 85];
-  let avail = innerWidth - r.left - 14;
-  if (c.contains('l')) {
-    let edge = 0;
-    heroText.forEach(e => { const rg = document.createRange(); rg.selectNodeContents(e); for (const q of rg.getClientRects()) if (q.bottom > y0 && q.top < y1) edge = Math.max(edge, q.right); });
-    avail = r.right - edge - 14;
-  }
-  a.style.setProperty('--ow', `${Math.max(150, Math.min(230, avail))}px`);
-  a.style.setProperty('--ox', `${Math.max(0, 150 - avail)}px`); // no room on the right: slide the card back over the photo's edge
+  const avail = innerWidth - li.firstElementChild.getBoundingClientRect().left - 14;
+  li.style.setProperty('--ow', `${Math.max(150, Math.min(230, avail))}px`);
+  li.style.setProperty('--ox', `${Math.max(0, 150 - avail)}px`);
 };
-const spot = k => { // k = -1 clears
-  if (k >= 0 && !oChips[k].classList.contains('on')) fit(oChips[k]);
-  oChips.forEach((c, j) => { c.classList.toggle('on', j === k); c.firstElementChild.setAttribute('aria-expanded', j === k); });
-  oCard.classList.toggle('show', k >= 0);
+const setFocus = k => {
+  if (k === focus) return;
+  focus = k;
+  if (k >= 0) fit(oChips[k]);
+  oChips.forEach((c, j) => c.classList.toggle('on', j === k));
+  oCard.classList.toggle('show', k >= 0); // phones: the description shows in the card under the photo
   if (k < 0) return;
   [oCard.querySelector('h3').innerHTML, oCard.querySelector('ul').innerHTML] = vals[k];
   oCard.classList.remove('swap'); void oCard.offsetWidth; oCard.classList.add('swap');
 };
+const ring = now => {
+  if (screens[at].id !== 'home') return;
+  ringRaf = requestAnimationFrame(ring);
+  if (heldAt) return; // paused while the pointer is on a value
+  const t = Math.max(0, now - ringT0), n = Math.floor(t / STEP), tau = t - n * STEP;
+  const W = photo.offsetWidth, H = photo.offsetHeight, r = photo.getBoundingClientRect(), o = orbit.getBoundingClientRect();
+  const z = r.width / W || 1, dx = (r.left - o.left) / z; // the ring centres on the photo, which can be narrower than the orbit box
+  const lo = (6 - o.left) / z, hi = (innerWidth - 6 - o.left) / z; // keep every value inside the window (phones)
+  let f = -1;
+  oChips.forEach((li, k) => {
+    const s = placeOf(k, n), still = s === 0 && tau < PAUSE;
+    const m = tau < PAUSE ? 0 : glide((tau - PAUSE) / MOVE);
+    const p = s === 0 ? m : tau < PAUSE ? DRIFT * tau / PAUSE : DRIFT + (1 - DRIFT) * m;
+    let [x, y] = along(s, k, p, W, H);
+    x = Math.min(Math.max(x + dx, lo), hi - widths[k]);
+    if (still) { if (now >= ringT0) f = k; } else y += Math.sin(now / 600 + k * 1.7) * 2.5; // floating
+    li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  });
+  setFocus(f);
+};
+oChips.forEach(li => {
+  li.addEventListener('pointerenter', () => { heldAt = performance.now(); });
+  li.addEventListener('pointerleave', () => { if (heldAt) ringT0 += performance.now() - heldAt; heldAt = 0; });
+});
 onEnter.home = () => {
   if (!reduce && !counted) document.querySelectorAll('[data-count]').forEach(countUp);
   counted = true;
-  orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // lines out to the values, each visit
-  // then each value in turn lights up and shows its words on the photo, round and round while Home is open
-  clearTimeout(spotWait); clearInterval(spotTimer);
-  spot(-1);
-  spotWait = setTimeout(() => cycle(0), 2000);
+  orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // values fade in, each visit
+  cancelAnimationFrame(ringRaf);
+  setFocus(-1);
+  oChips.forEach(li => li.classList.remove('on'));
+  widths = oChips.map(li => li.firstElementChild.offsetWidth);
+  heldAt = 0;
+  ringT0 = performance.now() + 1400; // first value opens once they have all appeared
+  ring(performance.now());
 };
+addEventListener('resize', () => { widths = oChips.map((li, k) => (li.classList.contains('on') ? widths[k] : li.firstElementChild.offsetWidth)); });
 
 // About: wrap each word in a span (keeping <strong> and the list) so the words morph in one after another (style.css .w)
 {
@@ -202,24 +233,6 @@ onEnter.home = () => {
   });
   document.querySelectorAll('.about-text p, .about-text .checks').forEach(walk);
 }
-
-// Skill tabs (WAI-ARIA tabs pattern, arrow keys move between tabs)
-const tabs = [...document.querySelectorAll('.tabs [role="tab"]')];
-const select = tab => tabs.forEach(t => {
-  const on = t === tab;
-  t.setAttribute('aria-selected', on);
-  t.tabIndex = on ? 0 : -1;
-  document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
-});
-tabs.forEach((t, i) => {
-  t.addEventListener('click', () => select(t));
-  t.addEventListener('keydown', e => {
-    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!d) return;
-    const next = tabs[(i + d + tabs.length) % tabs.length];
-    select(next); next.focus();
-  });
-});
 
 // Lightbox
 const box = document.getElementById('lightbox');
@@ -345,6 +358,7 @@ box.addEventListener('keydown', e => {
 
   const replay = () => { list.classList.remove('play'); void list.offsetWidth; list.classList.add('play'); };
   document.getElementById('jReplay').addEventListener('click', replay);
+  onEnter.journey = replay; // every visit: rows land first, then each accomplishment line glows in turn
 
   const warp = document.querySelector('.warp');
   const sweep = 'cubic-bezier(.7,0,.3,1)';
@@ -352,17 +366,16 @@ box.addEventListener('keydown', e => {
     e.preventDefault();
     e.stopPropagation(); // handled here, not by the deck's link handler
     if (!reduce) await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
-    goTo('journey', true); // no morph: the sweep covers the change, then the replay brings the rows in
-    replay();
+    goTo('journey', true); // no morph: the sweep covers the change; the visit itself plays the rows in
     if (!reduce) await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
   });
 }
 
-// Moments: each visit builds the collage one photo every 0.75s while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
+// Moments: each visit fades the collage in one photo every 0.9s while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
 {
   const gal = document.getElementById('gallery');
   const items = [...gal.children];
-  const STEP = 750;
+  const STEP = 900;
   let raf = 0, auto = true;
   ['wheel', 'touchstart', 'pointerdown'].forEach(t => gal.addEventListener(t, () => { auto = false; }, { passive: true }));
   onEnter.moments = () => {
