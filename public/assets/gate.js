@@ -141,9 +141,12 @@
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) unlock().catch(() => {}); });
   addEventListener('hashchange', () => { if (!unlocked) start(); });
 
-  // Show the Google button only once Google sign-in is switched on in Supabase (else it leads to an error page)
+  // Hide the Google button only when Supabase says Google sign-in is off (it would lead to an error page)
   config().then(({ url, anon }) => fetch(`${url}/auth/v1/settings`, { headers: { apikey: anon } }))
-    .then(r => r.json()).then(s => { document.getElementById('gateSocial').hidden = !s.external?.google; }).catch(() => {});
+    .then(r => r.json()).then(s => {
+      console.info('Supabase sign-in providers:', s.external);
+      document.getElementById('gateSocial').hidden = s.external?.google === false;
+    }).catch(e => console.warn('Could not read Supabase sign-in settings:', e));
 
   start();
 })();
