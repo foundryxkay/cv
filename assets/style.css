@@ -234,10 +234,12 @@ dialog::backdrop { background: rgba(3, 6, 12, .9); backdrop-filter: blur(4px); }
 
 footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px solid var(--border); font-size: .9rem; }
 
-/* "See my journey" sweep */
-.warp { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; pointer-events: none;
-  transform: translateY(100%); background: linear-gradient(135deg, var(--accent), #1e3a8a);
-  color: #fff; font-size: clamp(2rem, 6vw, 4rem); font-weight: 800; letter-spacing: -.02em; }
+/* "Let's go through my journey": the tour button, and the pill that stops a running tour */
+#tour { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; }
+.tour-stop { position: fixed; z-index: 41; left: clamp(16px, 3vw, 40px); bottom: clamp(20px, 3.4vh, 34px); display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--accent); background: rgba(15, 22, 38, .92); color: var(--text);
+  font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
+.tour-stop:hover { background: var(--accent); color: #04101f; }
 
 /* Intro player */
 .btn-play { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; }
@@ -426,6 +428,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .deck { inset: 60px 0 0; }
   .js .screen { padding: 14px 16px 84px; }
   .js h2 { font-size: 1.45rem; }
+  .tour-stop { left: 50%; translate: -50% 0; bottom: 78px; min-height: 40px; font-size: .8rem; }
   .js .pager { inset: auto 0 0; border-radius: 0; border-width: 1px 0 0; justify-content: space-between; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
   /* home */
   .js .hero { grid-template-columns: 1fr; gap: 6px; }
@@ -580,7 +583,7 @@ dialog.intro::backdrop { background: var(--bg); }
 
 @media print {
   body { background: #fff; color: #000; }
-  .nav, .progress, .gallery, .orbit, .cta, .skip, dialog, .warp, #jReplay, .pager { display: none !important; }
+  .nav, .progress, .gallery, .orbit, .cta, .skip, dialog, .tour-stop, #jReplay, .pager { display: none !important; }
   .js body { height: auto; overflow: visible; }
   .js .deck, .js .screen { position: static; visibility: visible; opacity: 1; translate: none; overflow: visible; }
   .js .screen .reveal, .js .col, .js .jr-body, .js .g { opacity: 1; translate: none; scale: none; display: block; }

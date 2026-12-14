@@ -40,7 +40,7 @@
     <blockquote>“I'm at my best connecting dots to craft innovative solutions that drive business growth and solve real-world problems.”</blockquote>
     <div class="cta">
       <button class="btn btn-play" id="playIntro" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let me do the intro.</button>
-      <a class="btn btn-ghost" href="#journey" id="seeJourney">See my journey</a>
+      <button type="button" class="btn btn-ghost" id="tour"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Let's go through my journey</button>
     </div>
   </div>
   <div class="hero-img reveal">
@@ -67,10 +67,10 @@
   </div>
 </div>
       <div class="stats" aria-label="Highlights">
-  <div class="stat reveal"><strong><span data-count="18">18</span>+</strong><span>years leading tech &amp; transformation</span></div>
-  <div class="stat reveal"><strong><span data-count="750">750</span>+</strong><span>users onboarded to AI in 2.5 months</span></div>
-  <div class="stat reveal"><strong><span data-count="1200">1200</span>×</strong><span>faster: 3.5 hours down to 10 seconds</span></div>
-  <div class="stat reveal"><strong>RM<span data-count="1">1</span>M+</strong><span>saved on a Smart Factory built in under 3 months</span></div>
+  <div class="stat reveal"><strong><span data-count="18">18</span>+</strong><span>Years</span></div>
+  <div class="stat reveal"><strong><span data-count="500">500</span>+</strong><span>AI Onboarding</span></div>
+  <div class="stat reveal"><strong><span data-count="1200">1200</span>×</strong><span>More Efficient</span></div>
+  <div class="stat reveal"><strong>RM<span data-count="1">1</span>M+</strong><span>Cost Saved</span></div>
 </div>
     </div>
   </section>
@@ -248,9 +248,10 @@
   </section>
 </main>
 
+<button type="button" class="tour-stop" id="tourStop" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 7h10v10H7z"/></svg>Stop the tour</button>
 <nav class="pager" aria-label="Screens">
   <button type="button" id="prevScreen" aria-label="Previous screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 8l-6 6 1.4 1.4 4.6-4.6 4.6 4.6L18 14z"/></svg></button>
-  <p class="pg-label" aria-live="polite"><b id="pgTitle">Home</b><span id="pgCount">1 / 6</span></p>
+  <p class="pg-label" aria-live="polite"><b id="pgTitle">Home</b><span id="pgCount">1 / 5</span></p>
   <button type="button" id="nextScreen" aria-label="Next screen"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 16l6-6-1.4-1.4-4.6 4.6-4.6-4.6L6 10z"/></svg></button>
 </nav>
 
@@ -340,7 +341,6 @@
   </div>
 </dialog>
 
-<div class="warp" aria-hidden="true">My journey</div>
 
 <script src="assets/script.js"></script>
 </body>

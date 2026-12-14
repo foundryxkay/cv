@@ -138,7 +138,7 @@ const countUp = el => {
   const end = +el.dataset.count, t0 = performance.now(), dur = 1400;
   const tick = t => {
     const p = Math.min((t - t0) / dur, 1);
-    el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3))).toLocaleString();
+    el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
     if (p < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -148,10 +148,11 @@ const orbit = document.querySelector('.orbit');
 const photo = document.querySelector('.hero-img img');
 const oChips = [...orbit.querySelectorAll(':scope > ul > li')];
 const oCard = document.querySelector('.o-card'), oItems = [...oCard.children]; // the descriptions, shown on the bottom of the photo
-// Values ring: six places round the photo, listed counter-clockwise from the focus place (right side, middle).
-// The value at the focus place rests for 3s with its description in the card on the photo, while the others float slowly on;
-// then every value glides one place on. Pressing the card holds it 5s; clicking another value brings that one round (and holds it 5s).
-const SLOTS = [[1, .40], [1, .10], [0, .06], [0, .30], [0, .52], [1, .70]]; // [right side?, height on the photo]
+// Values ring: six places round the photo, listed counter-clockwise from the focus place, which sits behind the card at the
+// bottom of the photo. The value at the focus place rests for 3s with its description in the card, while the others float slowly on;
+// then every value glides one place on, so the next one is always the value just above-left of the card.
+// Pressing the card holds it 5s; clicking another value brings that one round (and holds it 5s).
+const SLOTS = [[2, .86], [1, .58], [1, .14], [0, .08], [0, .34], [0, .60]]; // [side: 0 left, 1 right, 2 centre (focus); height on the photo]
 const PAUSE = 3000, HOLD = 5000, MOVE = 900, DRIFT = .14, GAP = 16;
 const glide = t => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 let ringRaf = 0, ringT0 = 0, heldAt = 0, focus = -1, widths = [];
@@ -159,11 +160,11 @@ let ringRaf = 0, ringT0 = 0, heldAt = 0, focus = -1, widths = [];
 let st = { n: 0, t0: 0, until: 0 };
 const placeOf = (k, n) => (6 - k + n) % 6; // value k is at the focus place at steps k, k+6, ...
 const focusAt = n => n % 6;
-const spotXY = (s, k, W, H) => [SLOTS[s][0] ? W + GAP : -GAP - widths[k], SLOTS[s][1] * H];
+const spotXY = (s, k, W, H) => [[-GAP - widths[k], W + GAP, W / 2 - widths[k] / 2][SLOTS[s][0]], SLOTS[s][1] * H];
 const along = (s, k, p, W, H) => { // p of the way from place s to the next
   const n = (s + 1) % 6, [x0, y0] = spotXY(s, k, W, H), [x1, y1] = spotXY(n, k, W, H);
-  if (SLOTS[s][0] === SLOTS[n][0]) return [x0 + (x1 - x0) * p, y0 + (y1 - y0) * p];
-  const cx = W / 2 - widths[k] / 2, cy = s === 1 ? -.16 * H : .9 * H, q = 1 - p; // arc over the head, or under the photo
+  if (SLOTS[s][0] + SLOTS[n][0] !== 1) return [x0 + (x1 - x0) * p, y0 + (y1 - y0) * p]; // straight, unless crossing from right to left
+  const cx = W / 2 - widths[k] / 2, cy = -.16 * H, q = 1 - p; // the crossing arcs over the head
   return [q * q * x0 + 2 * q * p * cx + p * p * x1, q * q * y0 + 2 * q * p * cy + p * p * y1];
 };
 const setFocus = k => {
@@ -396,14 +397,65 @@ box.addEventListener('keydown', e => {
     replay();
   };
 
-  const warp = document.querySelector('.warp');
-  const sweep = 'cubic-bezier(.7,0,.3,1)';
-  document.getElementById('seeJourney').addEventListener('click', async e => {
-    e.preventDefault();
-    e.stopPropagation(); // handled here, not by the deck's link handler
-    if (!reduce) await warp.animate([{ transform: 'translateY(100%)' }, { transform: 'translateY(0)' }], { duration: 450, easing: sweep, fill: 'forwards' }).finished;
-    goTo('journey', true); // no morph: the sweep covers the change; the visit itself plays the rows in
-    if (!reduce) await warp.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { duration: 550, easing: sweep, fill: 'forwards' }).finished;
+  // Tour ("Let's go through my journey"): plays every screen in order, first to last, and shows all of each one before moving on:
+  // Personal insights waits for its photo strip, Journey opens each role in turn and scrolls through it. Any touch, click, wheel or key stops it.
+  const tourBtn = document.getElementById('tour'), stopBtn = document.getElementById('tourStop');
+  let touring = 0, tourRuns = 0;
+  const stopTour = () => {
+    if (!touring) return;
+    touring = 0;
+    stopBtn.hidden = true;
+    ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => removeEventListener(t, stopTour, true));
+  };
+  stopBtn.addEventListener('click', stopTour);
+  const nap = (ms, run) => new Promise((ok, no) => setTimeout(() => (run === touring ? ok() : no(new Error('stopped'))), ms));
+  const glideTo = (sc, to, ms, run) => new Promise((ok, no) => { // ease the screen's own scroll to a spot
+    const from = sc.scrollTop, end = Math.max(0, Math.min(to, sc.scrollHeight - sc.clientHeight)), t0 = performance.now();
+    const f = now => {
+      if (run !== touring) return no(new Error('stopped'));
+      const p = Math.min((now - t0) / ms, 1);
+      sc.scrollTop = from + (end - from) * glide(p);
+      p < 1 ? requestAnimationFrame(f) : ok();
+    };
+    requestAnimationFrame(f);
+  });
+  const toBottom = (run, ms = 2500) => { const sc = screens[at]; return sc.scrollHeight - sc.clientHeight > 2 ? glideTo(sc, sc.scrollHeight, ms, run) : null; };
+  const readRow = async (row, run) => { // bring the opened role to the top and, if it's taller than the screen, scroll through it
+    const sc = screens[at], top = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+    const read = Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
+    await glideTo(sc, top(), 700, run);
+    const extra = row.getBoundingClientRect().height - (sc.clientHeight - 100); // 100: room for the pager
+    if (extra > 0) { await nap(read * .4, run); await glideTo(sc, top() + extra, read * .45, run); await nap(read * .25, run); }
+    else await nap(read, run);
+  };
+  const shots = document.querySelectorAll('#gallery .g');
+  const plays = {
+    home: run => nap(2500, run),
+    about: async run => {
+      await nap(2500, run);
+      while (document.querySelectorAll('#gallery .g.in').length < shots.length) await nap(300, run); // the photo strip fills in
+      await nap(1200, run);
+      await toBottom(run);
+      await nap(1500, run);
+    },
+    journey: async run => {
+      await nap(5500, run); // the rows land and each highlight glows
+      for (const r of rows) { if (!r.classList.contains('open')) toggle(r); await nap(1000, run); await readRow(r, run); }
+    },
+    skills: async run => { await nap(4500, run); await toBottom(run); await nap(3000, run); },
+    contact: async run => { await nap(1500, run); await toBottom(run); await nap(2000, run); },
+  };
+  tourBtn.addEventListener('click', async () => {
+    const run = touring = ++tourRuns;
+    stopBtn.hidden = false;
+    setTimeout(() => ['pointerdown', 'wheel', 'keydown', 'touchstart'].forEach(t => addEventListener(t, stopTour, { capture: true, passive: true })));
+    try {
+      for (let i = 0; i < screens.length; i++) {
+        go(i);
+        await plays[screens[i].id]?.(run);
+      }
+    } catch { /* stopped by the visitor */ }
+    if (run === touring) stopTour();
   });
 }
 
