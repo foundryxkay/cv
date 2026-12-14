@@ -724,7 +724,7 @@ addEventListener('click', e => {
     screen: sc?.id || (e.target.closest?.('.nav, .pager, .tour-ctl') ? 'controls' : 'other'),
     x: r ? +((e.clientX - r.left) / r.width).toFixed(4) : null,
     y: r ? +((e.clientY - r.top) / r.height).toFixed(4) : null,
-    target: label?.textContent.trim().replace(/\s+/g, ' ').slice(0, 80) || null,
+    target: label?.innerText.trim().replace(/\s+/g, ' ').slice(0, 80) || null, // innerText keeps the spaces between lines
   });
 }, true);
 const flush = async () => {

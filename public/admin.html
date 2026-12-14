@@ -23,9 +23,9 @@
   .admin th { color: var(--muted); font-weight: 600; background: var(--surface); position: sticky; top: 0; }
   .admin td.num, .admin th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .admin tr:last-child td { border-bottom: 0; }
-  .bars div { display: grid; grid-template-columns: 9em 1fr 7em; gap: 12px; align-items: center; margin: 6px 0; font-size: .9rem; }
-  .bars i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
-  .bars em { color: var(--muted); font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+  .sbars div { display: grid; grid-template-columns: 9em 1fr 7em; gap: 12px; align-items: center; margin: 6px 0; font-size: .9rem; }
+  .sbars i { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .sbars em { color: var(--muted); font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
   .note { color: var(--muted); }
   .tag { padding: 2px 8px; border-radius: 999px; font-size: .78rem; background: var(--surface-2); }
   .tag.new { background: rgba(126, 226, 168, .15); color: #7ee2a8; }
@@ -47,7 +47,7 @@
     <h2>Sign-ins and visits</h2>
     <div class="tbl" style="max-height: 480px"><table id="visits"></table></div>
     <h2>Time on each screen</h2>
-    <div class="bars" id="screens"></div>
+    <div class="sbars" id="screens"></div>
     <h2>Most clicked</h2>
     <div class="tbl"><table id="clicks"></table></div>
   </div>

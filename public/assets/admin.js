@@ -81,7 +81,8 @@
     }));
 
     const counts = new Map();
-    clicks.forEach(c => { const k = `${SCREENS[c.screen] || c.screen}\u0000${c.target || '(empty space)'}`; counts.set(k, (counts.get(k) || 0) + 1); });
+    const PLACES = { ...SCREENS, controls: 'Menu & pager', other: 'Pop-ups' };
+    clicks.forEach(c => { const k = `${PLACES[c.screen] || c.screen}\u0000${c.target || '(empty space)'}`; counts.set(k, (counts.get(k) || 0) + 1); });
     tb = head($('clicks'), ['Screen', 'What', '#Clicks']);
     [...counts].sort((a, b) => b[1] - a[1]).slice(0, 25).forEach(([k, n]) => { const [sc, t] = k.split('\u0000'); const tr = tb.insertRow(); cell(tr, sc); cell(tr, t); cell(tr, n, 'num'); });
     $('out').hidden = false;
