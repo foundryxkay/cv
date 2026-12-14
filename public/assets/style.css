@@ -124,7 +124,7 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .org { color: var(--muted); }
 .j-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(12px, 2.5vh, 24px); }
 .j-top h2 { margin: 0; }
-#jReplay { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; flex: none; }
+#jPlay { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; flex: none; }
 .jrows { list-style: none; margin: 0; padding: 0 0 0 34px; position: relative; display: grid; gap: 10px; }
 .jrows::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 24px; width: 2px; transform-origin: bottom;
   background: linear-gradient(var(--accent-2), var(--border)); }
@@ -159,7 +159,7 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .early-list li { display: grid; }
 .early-list .role { font-size: .88rem; line-height: 1.25; }
 .early-list .when, .early-list .org { font-size: .74rem; }
-/* Replay: the rail grows from 2008 upward and each row lands in turn (--i: 0 = earliest) */
+/* Rows land: the rail grows from 2008 upward and each row lands in turn (--i: 0 = earliest) */
 .jrows.play::before { animation: j-rail 2.4s cubic-bezier(.5, 0, .5, 1) both; }
 .jrows.play .jrow { animation: j-in .6s var(--ease) calc(var(--i) * .5s) both; }
 .jrows.play .jr-year { animation: j-glow 1s ease calc(var(--i) * .5s + .25s) both; }
@@ -480,7 +480,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .checks li { padding: 6px 10px; margin: 5px 0; }
   /* journey: a row's columns one at a time behind tabs */
   .js .j-top { margin-bottom: 10px; }
-  .js #jReplay { min-height: 40px; padding: 0 12px; }
+  .js #jPlay { min-height: 40px; padding: 0 12px; }
   .js .jrows { padding-left: 22px; gap: 6px; }
   .js .jrows::before { left: 6px; }
   .js .jrow::before { left: -21px; top: 20px; width: 10px; height: 10px; }
@@ -514,8 +514,8 @@ dialog.intro::backdrop { background: var(--bg); }
   /* phones: Journey and Skills sized to fit one screen */
   .js .j-top { margin-bottom: 8px; gap: 8px; }
   .js .j-top h2 { font-size: 1.05rem; white-space: nowrap; }
-  .js #jReplay { min-height: 34px; padding: 0 10px; font-size: .8rem; gap: 4px; }
-  .js #jReplay svg { width: 14px; }
+  .js #jPlay { min-height: 34px; padding: 0 10px; font-size: .8rem; gap: 4px; }
+  .js #jPlay svg { width: 14px; }
   .js .jrows { gap: 5px; }
   .js .jr-main { grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; align-items: baseline; }
   .js .jr-main .role { grid-column: 1 / -1; grid-row: 1; }
@@ -581,7 +581,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .screen, .js .screen .reveal { translate: none; }
   /* fallback fade stays (more specific than the rule above); the morph itself is not a CSS transition, so it still plays */
   .js .screen.on { opacity: 1; transition: opacity .5s ease, visibility 0s !important; }
-  /* asked-for animations still run, gently: Replay, and the Moments collage */
+  /* asked-for animations still run, gently: Journey rows, and the Moments collage */
   .js .jrows.play::before { animation: j-rail 2.4s ease both !important; }
   .js .jrows.play .jrow { animation: j-in .6s ease calc(var(--i) * .5s) both !important; }
   .js .gallery .g { transition: opacity .8s ease !important; }
@@ -607,7 +607,7 @@ dialog.intro::backdrop { background: var(--bg); }
 
 @media print {
   body { background: #fff; color: #000; }
-  .nav, .progress, .gallery, .orbit, .cta, .skip, dialog, .tour-ctl, .pv, #jReplay, .pager { display: none !important; }
+  .nav, .progress, .gallery, .orbit, .cta, .skip, dialog, .tour-ctl, .pv, #jPlay, .pager { display: none !important; }
   .js body { height: auto; overflow: visible; }
   .js .deck, .js .screen { position: static; visibility: visible; opacity: 1; translate: none; overflow: visible; }
   .js .screen .reveal, .js .col, .js .jr-body, .js .g { opacity: 1; translate: none; scale: none; display: block; }

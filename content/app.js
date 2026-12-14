@@ -386,7 +386,7 @@ box.addEventListener('keydown', e => {
 }
 
 // Journey rows: a row opens (morphing in place) to show that role's highlights; one open at a time.
-// Replay grows the rail from 2008 upward and lands each row in turn. "See my journey" sweeps a panel over the page and replays.
+// Rows land on each visit: the rail grows from 2008 upward. Play runs just this screen's part of the tour (below).
 {
   const list = document.getElementById('jrows');
   const rows = [...list.querySelectorAll('.jrow:not(.early)')];
@@ -418,7 +418,6 @@ box.addEventListener('keydown', e => {
   };
 
   const replay = () => { list.classList.remove('play'); void list.offsetWidth; list.classList.add('play'); };
-  document.getElementById('jReplay').addEventListener('click', replay);
   onEnter.journey = () => { // every visit starts closed: rows land first, then each accomplishment line glows in turn
     rows.forEach(r => { r.classList.remove('open'); r.querySelector('.jr-head').setAttribute('aria-expanded', 'false'); });
     replay();
@@ -494,7 +493,7 @@ box.addEventListener('keydown', e => {
   };
   document.getElementById('tourStop').addEventListener('click', stopTour);
   pauseBtn.addEventListener('click', () => setPaused(!paused));
-  tourBtn.addEventListener('click', async () => {
+  const tour = async ids => {
     if (touring) return;
     const run = touring = ++tourRuns;
     ctl.hidden = false;
@@ -503,7 +502,7 @@ box.addEventListener('keydown', e => {
     requestAnimationFrame(tick);
     setTimeout(() => INPUTS.forEach(t => addEventListener(t, onInput, { capture: true, passive: true })));
     try {
-      for (let i = 0; i < screens.length; i++) {
+      for (const i of ids) {
         go(i);
         const play = plays[screens[i].id];
         pageT0 = clock; pageLen = play.len(screens[i]); // go() may swap screens a frame later, so measure the screen itself
@@ -511,6 +510,14 @@ box.addEventListener('keydown', e => {
       }
     } catch { /* stopped by the visitor */ }
     if (run === touring) stopTour();
+  };
+  tourBtn.addEventListener('click', () => tour(screens.map((sc, i) => i)));
+  // Journey's Play: from all rows closed, the rows land, then each role opens and is read in turn; the tour controls pause or stop it
+  document.getElementById('jPlay').addEventListener('click', () => {
+    if (touring) return;
+    screens[at].scrollTop = 0;
+    onEnter.journey();
+    tour([screens.findIndex(sc => sc.id === 'journey')]);
   });
 }
 
