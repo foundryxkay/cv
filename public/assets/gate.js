@@ -53,6 +53,7 @@
     let r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
     if (r.status === 401 && (s = await refresh(s))) r = await fetch('/api/content', { headers: { authorization: `Bearer ${s.access_token}` } });
     if (r.status === 403) return forget(), 'expired';
+    if (r.status >= 500) return 'error'; // the site's fault, not the visitor's: keep the sign-in
     if (!r.ok) return forget(), 'signin';
     if (unlocked) return 'ok'; // another tab's sign-in got here first
     unlocked = true;
@@ -84,6 +85,7 @@
     const linkError = fromLink();
     const result = await unlock().catch(() => 'signin');
     if (result === 'expired') prompt('Your 14 days of access on this device are up. Please sign in again.', 'warn');
+    else if (result === 'error') prompt('You\'re signed in, but the CV couldn\'t load just now. Please reload the page in a moment.', 'warn');
     else if (linkError) prompt(linkError, 'warn');
   }
 
