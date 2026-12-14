@@ -12,7 +12,7 @@ public page, so it can't be uncovered by editing the page in the browser.
 
 ## How access works
 
-1. A visitor clicks anywhere and enters their email. Supabase Auth emails a sign-in link (sent through Resend).
+1. A visitor clicks anywhere and enters their email. Supabase Auth emails a sign-in link (sent from your Google account).
 2. Opening the link signs in that browser. `api/content` checks the session with Supabase and that the link was
    opened under 14 days ago, then sends the CV.
 3. After 14 days that device asks again, and a new link is sent, even for an email used before.
@@ -21,12 +21,14 @@ public page, so it can't be uncovered by editing the page in the browser.
 
 ## Set up (once)
 
-**Resend** (resend.com): add and verify your domain (e.g. foundryx.my) with the DNS records it shows, then create an API key.
+**Google** (the account the links are sent from): turn on 2-Step Verification, then create an app password at
+myaccount.google.com/apppasswords. Google caps sending at about 500 emails a day (2,000 on Google Workspace).
 
 **Supabase** (supabase.com): create a project, then
 - Authentication → Sign In / Providers: Email on, "Allow new users to sign up" on, "Confirm email" on.
-- Authentication → Emails → SMTP Settings: enable custom SMTP. Host `smtp.resend.com`, port `465`, user `resend`,
-  password = the Resend API key, sender e.g. `cv@foundryx.my`, sender name `Kay Choon Yip`.
+- Authentication → Emails → SMTP Settings: enable custom SMTP. Host `smtp.gmail.com`, port `465`,
+  username = your full Google email, password = the 16-letter app password (no spaces),
+  sender email = that same Google email (Gmail rewrites any other sender to it), sender name `Kay Choon Yip`.
 - Authentication → Rate Limits: raise "emails sent per hour" (the default is very low).
 - Authentication → URL Configuration: Site URL and Redirect URLs = your site address, e.g. `https://kaycv.vercel.app`.
 - Optional: edit the Magic Link and Confirm signup email templates to say what the link is for.
