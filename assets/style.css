@@ -105,14 +105,13 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .orbit > ul > li { position: absolute; left: 0; top: 0; z-index: 1; will-change: transform; }
 .orbit > ul > li.on { z-index: 3; }
 .chip { position: absolute; left: 0; top: 0; translate: 0 -50%; pointer-events: auto; display: grid; width: max-content; white-space: nowrap;
-  padding: 6px 12px; border-radius: 16px; font-size: .82rem; color: var(--text); background: rgba(15, 22, 38, .92); border: 1px solid var(--accent);
-  transition: background .3s, box-shadow .3s, border-color .3s; }
+  padding: 6px 12px; border-radius: 16px; font: inherit; font-size: .82rem; line-height: 1.5; color: var(--text); background: rgba(15, 22, 38, .92);
+  border: 1px solid var(--accent); cursor: pointer; transition: background .3s, box-shadow .3s, border-color .3s, opacity .35s, visibility 0s; }
+.chip:hover, .chip:focus-visible { border-color: var(--accent-2); box-shadow: 0 0 14px rgba(79, 157, 255, .45); }
 .chip b { font-weight: 600; transition: color .3s; }
 .chip b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; vertical-align: middle; border-radius: 50%;
   background: var(--accent-2); box-shadow: 0 0 6px var(--accent-2); }
-.orbit li.on .chip { background: var(--accent); border-color: var(--accent-2); box-shadow: 0 0 22px rgba(79, 157, 255, .55); }
-.orbit li.on b { color: #04101f; }
-.orbit li.on b::before { background: #04101f; box-shadow: none; }
+.orbit li.on .chip { opacity: 0; visibility: hidden; transition: opacity .35s, visibility 0s .35s; } /* its card on the photo carries the title */
 .orbit.go .chip { animation: o-in .5s var(--ease) calc(.4s + var(--k) * .15s) both; }
 .v-quote { position: relative; max-width: 30ch; margin: 12px auto 0; text-align: center; font-size: .86rem; font-style: italic; line-height: 1.4; color: var(--muted); }
 @keyframes o-pop { from { scale: 0; } }
@@ -171,7 +170,7 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 @keyframes j-glow { 40% { color: #fff; text-shadow: 0 0 22px var(--accent-2); } }
 
 /* Skills: competencies and technical skills side by side */
-.sk-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.sk-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; } /* competencies above, the mind map below */
 .sk-card { background: rgba(15, 22, 38, .88); border: 1px solid var(--border); border-radius: var(--radius); padding: clamp(16px, 2.6vh, 26px); }
 .sk-card h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); margin: 0 0 14px; }
 @media (max-width: 860px) { .sk-grid { grid-template-columns: 1fr; } }
@@ -188,9 +187,9 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 /* mind map: a root, a bar to three branches, each branch's skills hanging off a spine */
 .mm { text-align: center; }
 .sk-card .mm-root { display: inline-block; margin: 0; padding: 7px 16px; border-radius: 999px; background: var(--accent); color: #04101f; letter-spacing: .08em; }
-.mm-branches { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 26px; text-align: left; }
+.mm-branches { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 26px; text-align: left; }
 .mm-branches::before, .mm-branches::after, .mm-branch::before { content: ""; position: absolute; background: var(--accent-2); opacity: .7; }
-.mm-branches::before { left: calc((100% - 24px) / 6); right: calc((100% - 24px) / 6); top: -13px; height: 2px; }
+.mm-branches::before { left: calc((100% - 36px) / 8); right: calc((100% - 36px) / 8); top: -13px; height: 2px; }
 .mm-branches::after { left: calc(50% - 1px); top: -26px; width: 2px; height: 13px; transform-origin: top; }
 .mm-branch { position: relative; }
 .mm-branch::before { left: calc(50% - 1px); top: -13px; width: 2px; height: 13px; transform-origin: top; }
@@ -344,8 +343,10 @@ dialog.intro::backdrop { background: var(--bg); }
 /* the lit value's description sits over the bottom of the photo; all six share one grid cell so the card never changes height */
 .o-card { position: relative; z-index: 4; display: grid; contain: inline-size; width: max(100%, 280px); left: 50%; translate: -50% 0;
   margin-top: -64px; padding: 10px 14px; border-radius: 12px; background: rgba(7, 11, 20, .86); backdrop-filter: blur(8px);
-  border: 1px solid var(--accent); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); opacity: 0; transition: opacity .4s; }
-.o-card.show { opacity: 1; }
+  border: 1px solid var(--accent-2); box-shadow: 0 8px 30px rgba(0, 0, 0, .45); opacity: 0; transition: opacity .4s; cursor: pointer; }
+.o-card.show { opacity: 1; animation: o-glow 2.4s ease-in-out infinite; }
+@keyframes o-glow { 0%, 100% { box-shadow: 0 0 14px rgba(79, 157, 255, .45), 0 0 0 1px rgba(124, 212, 255, .35), 0 8px 30px rgba(0, 0, 0, .45); }
+  50% { box-shadow: 0 0 34px rgba(79, 157, 255, .8), 0 0 0 1px rgba(124, 212, 255, .8), 0 8px 30px rgba(0, 0, 0, .45); } }
 .o-item { grid-area: 1 / 1; opacity: 0; translate: 0 8px; visibility: hidden; transition: opacity .45s, translate .5s var(--ease), visibility 0s .5s; }
 .o-item.on { opacity: 1; translate: 0 0; visibility: visible; transition: opacity .45s .1s, translate .5s var(--ease) .1s, visibility 0s; }
 .o-card h3 { margin: 0 0 4px; font-size: .92rem; color: var(--accent-2); }
@@ -388,7 +389,10 @@ dialog.intro::backdrop { background: var(--bg); }
 .js .moments h3 { margin: 0 0 8px; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); }
 .js .moments h3 span { margin-left: 10px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--muted); }
 .js .gallery { position: relative; grid-template-columns: none; grid-template-rows: 1fr; grid-auto-flow: column; gap: 10px;
-  grid-auto-columns: calc(var(--gh) * 1.5); height: var(--gh); overflow: auto hidden; scrollbar-width: none; }
+  grid-auto-columns: calc(var(--gh) * 1.5); height: calc(var(--gh) + 10px); padding-bottom: 10px; overflow: auto hidden;
+  scrollbar-width: thin; scrollbar-color: rgba(124, 212, 255, .45) transparent; cursor: grab; }
+.js .gallery.drag { cursor: grabbing; }
+.js .gallery.drag .g { pointer-events: none; }
 .js .g { opacity: 0; transition: opacity .8s ease; }
 .js .g.in { opacity: 1; }
 .js .lead { margin-bottom: clamp(14px, 2.5vh, 28px); }
@@ -513,13 +517,21 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .moments { --gh: clamp(64px, 11vh, 100px); margin-top: 8px; }
   .js .moments h3 { margin-bottom: 5px; font-size: .7rem; }
   .js .moments h3 span { margin-left: 6px; font-size: .62rem; }
-  .js .gallery { gap: 6px; }
+  .js .gallery { gap: 6px; height: var(--gh); padding-bottom: 0; }
+  /* skills become a dotted line of text instead of pills, so the mind map fits */
+  .js .mm-leaves { gap: 0 5px; margin-top: 1px; }
+  .js .mm-leaves li { padding: 0; border: 0; background: none; line-height: 1.35; }
+  .js .mm-leaves li:not(:last-child)::after { content: ' ·'; color: var(--accent); }
   .js .lead { font-size: .9rem; }
   /* contact */
   .js .card { padding: 16px; }
 }
 /* small phones (iPhone SE and similar) */
 @media (max-width: 760px) and (max-height: 700px) {
+  .js .sk-card:first-child .chips li { font-size: .66rem; line-height: 1.25; }
+  .js .mm-leaves li { font-size: .56rem; }
+  .js .mm-branches { gap: 4px; }
+  .js .sk-grid { gap: 6px; }
   .js h2 { font-size: 1.2rem; }
   .js .hero-img img { max-height: 17vh; }
   .js h1 { font-size: 1.75rem; }
@@ -549,7 +561,9 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .jrows.play .jrow { animation: j-in .6s ease calc(var(--i) * .5s) both !important; }
   .js .gallery .g { transition: opacity .8s ease !important; }
   .orbit.go .chip { animation: o-in .5s ease calc(.4s + var(--k) * .15s) both !important; }
-  .chip { transition: background .3s, box-shadow .3s !important; }
+  .chip { transition: background .3s, box-shadow .3s, opacity .35s, visibility 0s !important; }
+  .orbit li.on .chip { transition: opacity .35s, visibility 0s .35s !important; }
+  .o-card.show { animation: o-glow 2.4s ease-in-out infinite !important; }
   .o-item { transition: opacity .45s, visibility 0s .45s !important; }
   .o-item.on { transition: opacity .45s .1s, visibility 0s !important; }
   .js .s-about.on .w { animation: w-in .7s ease calc(1.6s + var(--w) * 18ms) both !important; }
@@ -571,10 +585,15 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .deck, .js .screen { position: static; visibility: visible; opacity: 1; translate: none; overflow: visible; }
   .js .screen .reveal, .js .col, .js .jr-body, .js .g { opacity: 1; translate: none; scale: none; display: block; }
 }
-/* the shortest phones: skills become a dotted line of text instead of pills, so the mind map still fits */
+/* the shortest phones */
 @media (max-width: 760px) and (max-height: 600px) {
   .js .moments { --gh: 50px; margin-top: 5px; }
-  .js .mm-leaves { gap: 0 5px; margin-top: 1px; }
-  .js .mm-leaves li { padding: 0; border: 0; background: none; line-height: 1.35; }
-  .js .mm-leaves li:not(:last-child)::after { content: ' ·'; color: var(--accent); }
+  .js .s-skills h2 { margin-bottom: 4px; }
+  .js .sk-card:first-child .chips { gap: 2px 10px; }
+  .js .mm-node { padding: 1px 6px; font-size: .62rem; }
+  .js .mm-leaves li { font-size: .52rem; line-height: 1.25; }
+  .js .sk-card:first-child .chips li { font-size: .6rem; line-height: 1.2; }
+  .js .sk-card .mm-root { padding: 2px 10px; font-size: .62rem; }
+  .js .mm-branches { gap: 2px; margin-top: 4px; }
+  .js .mm-leaves { margin-top: 0; }
 }

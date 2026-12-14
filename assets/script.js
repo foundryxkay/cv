@@ -63,6 +63,8 @@ const go = (i, plain) => {
 };
 const goTo = (id, plain) => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i, plain); };
 const step = d => go(at + d);
+const onStep = {}; // screen id -> handler for scroll/swipe/arrow steps; returns true when it used the step itself (Journey opens rows)
+const scrollStep = d => onStep[screens[at].id]?.(d) || step(d);
 screens.forEach(sc => { sc.inert = true; });
 // the browser's own jump-to-anchor (and focus) can still scroll a clipped container: keep the deck and page pinned
 deck.addEventListener('scroll', () => { deck.scrollTop = 0; deck.scrollLeft = 0; });
@@ -95,7 +97,7 @@ document.addEventListener('keydown', e => {
   if (!d) return;
   if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && canScroll(screens[at], d)) return; // let the screen scroll first
   e.preventDefault();
-  step(d);
+  scrollStep(d);
 });
 
 // wheel / trackpad: one gesture moves one screen; trackpad momentum keeps the lock alive until it dies down
@@ -114,7 +116,7 @@ deck.addEventListener('wheel', e => {
   if (Math.abs(acc) < 40) return;
   acc = 0;
   lockUntil = now + 800;
-  step(d);
+  scrollStep(d);
 }, { passive: true });
 
 // touch: a clear vertical swipe moves one screen, unless the screen still has its own scrolling to do
@@ -127,7 +129,7 @@ deck.addEventListener('touchend', e => {
   if (!touch || busy()) return;
   const t = e.changedTouches[0], dx = t.clientX - touch.x, dy = touch.y - t.clientY;
   const d = Math.sign(dy);
-  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3 && !(d > 0 ? touch.down : touch.up)) step(d);
+  if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.3 && !(d > 0 ? touch.down : touch.up)) scrollStep(d);
   touch = null;
 }, { passive: true });
 
@@ -147,12 +149,16 @@ const photo = document.querySelector('.hero-img img');
 const oChips = [...orbit.querySelectorAll(':scope > ul > li')];
 const oCard = document.querySelector('.o-card'), oItems = [...oCard.children]; // the descriptions, shown on the bottom of the photo
 // Values ring: six places round the photo, listed counter-clockwise from the focus place (right side, middle).
-// The value in focus lights up for 2.5s, its description on the bottom of the photo, while the others float slowly on; then every value glides one place on.
+// The value at the focus place rests for 3s with its description in the card on the photo, while the others float slowly on;
+// then every value glides one place on. Pressing the card holds it 5s; clicking another value brings that one round (and holds it 5s).
 const SLOTS = [[1, .40], [1, .10], [0, .06], [0, .30], [0, .52], [1, .70]]; // [right side?, height on the photo]
-const PAUSE = 2500, MOVE = 900, STEP = PAUSE + MOVE, DRIFT = .14, GAP = 16;
+const PAUSE = 3000, HOLD = 5000, MOVE = 900, DRIFT = .14, GAP = 16;
 const glide = t => (t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 let ringRaf = 0, ringT0 = 0, heldAt = 0, focus = -1, widths = [];
-const placeOf = (k, n) => (6 - k + n) % 6; // value k reaches the focus place at step k
+// st: resting at step n until `until`, or moving from step `from` to step `to` (steps can be fractional mid-move)
+let st = { n: 0, t0: 0, until: 0 };
+const placeOf = (k, n) => (6 - k + n) % 6; // value k is at the focus place at steps k, k+6, ...
+const focusAt = n => n % 6;
 const spotXY = (s, k, W, H) => [SLOTS[s][0] ? W + GAP : -GAP - widths[k], SLOTS[s][1] * H];
 const along = (s, k, p, W, H) => { // p of the way from place s to the next
   const n = (s + 1) % 6, [x0, y0] = spotXY(s, k, W, H), [x1, y1] = spotXY(n, k, W, H);
@@ -167,40 +173,69 @@ const setFocus = k => {
   oItems.forEach((c, j) => c.classList.toggle('on', j === k));
   oCard.classList.toggle('show', k >= 0);
 };
+// where the ring is now: the shared step, and how far each value has floated ahead of it
+const ringNow = now => {
+  if ('n' in st) {
+    const dr = DRIFT * Math.min(Math.max((now - st.t0) / PAUSE, 0), 1);
+    return { base: st.n, offs: oChips.map((_, k) => (k === focusAt(st.n) ? 0 : dr)), done: false };
+  }
+  const e = glide(Math.min((now - st.t0) / st.dur, 1));
+  return { base: st.from + (st.to - st.from) * e, offs: st.offs.map(o => o * (1 - e)), done: e >= 1 };
+};
+const moveTo = (to, now, hold) => {
+  const { base, offs } = ringNow(now);
+  st = { from: base, to, t0: now, dur: MOVE + 260 * Math.max(0, to - base - 1), offs, hold };
+};
 const ring = now => {
   if (screens[at].id !== 'home') return;
   ringRaf = requestAnimationFrame(ring);
   if (heldAt) return; // paused while the pointer is on a value
-  const t = Math.max(0, now - ringT0), n = Math.floor(t / STEP), tau = t - n * STEP;
+  if ('n' in st && now >= st.until) moveTo(st.n + 1, now, PAUSE);
+  let { base, offs, done } = ringNow(now);
+  if (done) { st = { n: st.to, t0: now, until: now + st.hold }; ({ base, offs } = ringNow(now)); }
   const W = photo.offsetWidth, H = photo.offsetHeight, r = photo.getBoundingClientRect(), o = orbit.getBoundingClientRect();
   const z = r.width / W || 1, dx = (r.left - o.left) / z; // the ring centres on the photo, which can be narrower than the orbit box
   const lo = (6 - o.left) / z, hi = (innerWidth - 6 - o.left) / z; // keep every value inside the window (phones)
-  let f = -1;
   oChips.forEach((li, k) => {
-    const s = placeOf(k, n), still = s === 0 && tau < PAUSE;
-    const m = tau < PAUSE ? 0 : glide((tau - PAUSE) / MOVE);
-    const p = s === 0 ? m : tau < PAUSE ? DRIFT * tau / PAUSE : DRIFT + (1 - DRIFT) * m;
-    let [x, y] = along(s, k, p, W, H);
+    const P = base + offs[k], i = Math.floor(P);
+    let [x, y] = along(placeOf(k, i), k, P - i, W, H);
     x = Math.min(Math.max(x + dx, lo), hi - widths[k]);
-    if (still) { if (now >= ringT0) f = k; } else y += Math.sin(now / 600 + k * 1.7) * 2.5; // floating
+    y += Math.sin(now / 600 + k * 1.7) * 2.5; // floating
     li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   });
-  setFocus(f);
+  setFocus('n' in st && now >= ringT0 ? focusAt(st.n) : -1);
 };
-oChips.forEach(li => {
+const release = () => { // un-freeze after a hover: every clock moves on by the time spent held
+  if (!heldAt) return;
+  const d = performance.now() - heldAt;
+  st.t0 += d; if ('n' in st) st.until += d;
+  ringT0 += d; heldAt = 0;
+};
+oChips.forEach((li, j) => {
   li.addEventListener('pointerenter', () => { heldAt = performance.now(); });
-  li.addEventListener('pointerleave', () => { if (heldAt) ringT0 += performance.now() - heldAt; heldAt = 0; });
+  li.addEventListener('pointerleave', release);
+  li.querySelector('.chip').addEventListener('click', () => {
+    release();
+    const now = performance.now();
+    ringT0 = Math.min(ringT0, now);
+    if ('n' in st && focusAt(st.n) === j) { st.until = now + HOLD; return; }
+    const { base } = ringNow(now);
+    let to = Math.floor(base) + 1;
+    while (focusAt(to) !== j) to++;
+    moveTo(to, now, HOLD);
+  });
 });
+oCard.addEventListener('click', () => { if ('n' in st && focus >= 0) st.until = performance.now() + HOLD; });
 onEnter.home = () => {
   if (!reduce && !counted) document.querySelectorAll('[data-count]').forEach(countUp);
   counted = true;
   orbit.classList.remove('go'); void orbit.offsetWidth; orbit.classList.add('go'); // values fade in, each visit
   cancelAnimationFrame(ringRaf);
   setFocus(-1);
-  oChips.forEach(li => li.classList.remove('on'));
   widths = oChips.map(li => li.firstElementChild.offsetWidth);
   heldAt = 0;
   ringT0 = performance.now() + 1400; // first value opens once they have all appeared
+  st = { n: 0, t0: ringT0, until: ringT0 + PAUSE };
   ring(performance.now());
 };
 addEventListener('resize', () => { widths = oChips.map(li => li.firstElementChild.offsetWidth); });
@@ -345,10 +380,21 @@ box.addEventListener('keydown', e => {
     });
   };
   rows.forEach(r => r.querySelector('.jr-head').addEventListener('click', () => toggle(r)));
+  // scrolling (wheel, swipe, arrow keys) walks the rows top to bottom, one open at a time, before moving on to the next screen
+  onStep.journey = d => {
+    const i = rows.findIndex(r => r.classList.contains('open'));
+    if (d > 0 && i < rows.length - 1) { toggle(rows[i + 1]); return true; }
+    if (d < 0 && i > 0) { toggle(rows[i - 1]); return true; }
+    if (d < 0 && i === 0) { toggle(rows[0]); return true; } // back to all rows closed
+    return false;
+  };
 
   const replay = () => { list.classList.remove('play'); void list.offsetWidth; list.classList.add('play'); };
   document.getElementById('jReplay').addEventListener('click', replay);
-  onEnter.journey = replay; // every visit: rows land first, then each accomplishment line glows in turn
+  onEnter.journey = () => { // every visit starts closed: rows land first, then each accomplishment line glows in turn
+    rows.forEach(r => { r.classList.remove('open'); r.querySelector('.jr-head').setAttribute('aria-expanded', 'false'); });
+    replay();
+  };
 
   const warp = document.querySelector('.warp');
   const sweep = 'cubic-bezier(.7,0,.3,1)';
@@ -367,7 +413,21 @@ box.addEventListener('keydown', e => {
   const items = [...gal.children];
   const STEP = 900;
   let raf = 0, auto = true;
-  ['wheel', 'touchstart', 'pointerdown'].forEach(t => gal.addEventListener(t, () => { auto = false; }, { passive: true }));
+  const manual = () => { auto = false; items.forEach(g => g.classList.add('in')); }; // the visitor takes over: every photo shows
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => gal.addEventListener(t, manual, { passive: true }));
+  // mouse: drag the strip sideways (touch and trackpads scroll it natively); a drag doesn't open the photo it started on
+  let drag = null;
+  gal.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) drag = { x: e.clientX, left: gal.scrollLeft, id: e.pointerId, on: false }; });
+  gal.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!drag.on && Math.abs(dx) > 5) { drag.on = true; gal.classList.add('drag'); gal.setPointerCapture(drag.id); }
+    if (drag.on) gal.scrollLeft = drag.left - dx;
+  });
+  const endDrag = () => { if (drag?.on) gal.classList.remove('drag'); drag = null; };
+  gal.addEventListener('pointerup', endDrag);
+  gal.addEventListener('pointercancel', endDrag);
+  gal.addEventListener('dragstart', e => e.preventDefault()); // no ghost-image drag of the photos
   onEnter.about = () => {
     cancelAnimationFrame(raf);
     items.forEach(g => g.classList.remove('in'));
