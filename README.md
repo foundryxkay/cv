@@ -51,8 +51,17 @@ add these environment variables, then deploy:
 | `SUPABASE_URL` | Project URL, e.g. `https://abcd.supabase.co` |
 | `SUPABASE_ANON_KEY` | the anon public key |
 | `ASSET_SECRET` | any long random string, e.g. from `openssl rand -base64 32` |
+| `CAPTCHA_SITE_KEY` | only if CAPTCHA protection is on in Supabase (below): the provider's **site key** |
 
 Changing `ASSET_SECRET` makes every picture link already handed out stop working.
+
+**CAPTCHA (optional).** If Supabase → Authentication → Attack Protection → **Enable CAPTCHA protection** is on, every
+email link and passcode sign-in needs a human check, so the page must show one:
+1. In the provider (Cloudflare Turnstile or hCaptcha), add `k.foundryx.my` (and any other domain the site runs on) to the widget's domains.
+2. Put the **secret key** in Supabase Attack Protection, and the **site key** in Vercel as `CAPTCHA_SITE_KEY`, then redeploy.
+   A key starting with `0x` is used as Turnstile; anything else as hCaptcha. It must be the same provider chosen in Supabase.
+
+Google sign-in does not need the check.
 
 ## Activity log
 

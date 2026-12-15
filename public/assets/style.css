@@ -706,6 +706,8 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .gate-code .gate-row { margin-top: 10px; }
 .gate-code input { text-transform: uppercase; letter-spacing: .08em; }
 .gate-code input::placeholder { text-transform: none; letter-spacing: 0; }
+.gate-check { margin-top: 14px; min-height: 65px; display: flex; justify-content: center; }
+.gate-check[hidden] { display: none; }
 .gate-fine { margin: 12px 0 0; font-size: .8rem; color: var(--muted); }
 .gate-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none;
   color: var(--muted); font-size: 1.1rem; cursor: pointer; }

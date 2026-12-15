@@ -23,7 +23,38 @@
     say(text, tone);
     if (!gate.open) gate.showModal();
     email.focus();
+    captcha().catch(() => {}); // get the human check ready
   };
+
+  // CAPTCHA (Supabase → Attack Protection): the email link and the passcode guest sign-in each need a fresh token.
+  // Cloudflare Turnstile or hCaptcha, chosen by the site key in Vercel's CAPTCHA_SITE_KEY (Turnstile keys start with 0x).
+  let checkP = null;
+  const captcha = () => checkP ||= (async () => {
+    const { captcha: key } = await config();
+    if (!key) return null;
+    const turnstile = key.startsWith('0x');
+    await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), {
+      src: turnstile ? 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit' : 'https://js.hcaptcha.com/1/api.js?render=explicit',
+      async: true, onload: ok, onerror: no,
+    })));
+    const api = turnstile ? window.turnstile : window.hcaptcha, box = document.getElementById('gateCheck');
+    let waiting = [];
+    box.hidden = false;
+    const id = api.render(box, { sitekey: key, theme: 'dark', callback: t => { waiting.forEach(w => w(t)); waiting = []; } });
+    return { next: () => new Promise(ok => { const t = api.getResponse(id); if (t) ok(t); else waiting.push(ok); }), reset: () => api.reset(id) };
+  })().catch(e => { checkP = null; throw e; });
+  // the body field Supabase reads the token from, once the visitor has passed the check (waits for it if needed)
+  const human = async () => {
+    const c = await captcha().catch(() => { throw new Error('The human check couldn\'t load. Please reload the page.'); });
+    if (!c) return {};
+    let passed = false;
+    setTimeout(() => { if (!passed) say('Please complete the check below.', 'warn'); }, 400);
+    const token = await c.next();
+    passed = true;
+    setTimeout(c.reset, 0); // each token works once
+    return { gotrue_meta_security: { captcha_token: token } };
+  };
+  const captchaFailed = async r => /captcha/i.test((await r.clone().json().catch(() => ({}))).msg || '');
 
   const session = (d, old = {}) => ({
     access_token: d.access_token,
@@ -137,11 +168,14 @@
     try {
       const { url, anon } = await config();
       const back = encodeURIComponent(location.origin + location.pathname);
+      const check = await human();
+      say('Sending…');
       const r = await fetch(`${url}/auth/v1/otp?redirect_to=${back}`, {
         method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' },
-        body: JSON.stringify({ email: address, create_user: true }),
+        body: JSON.stringify({ email: address, create_user: true, ...check }),
       });
-      if (r.status === 429) {
+      if (await captchaFailed(r)) say('The human check didn\'t go through. Please try again.', 'warn');
+      else if (r.status === 429) {
         // Supabase says "...you can only request this after 27 seconds" for the per-email interval; no number means the hourly cap
         const wait = ((await r.json().catch(() => ({}))).msg || '').match(/(\d+) seconds?/)?.[1];
         say(wait ? `A link was just sent. You can ask for another in ${wait} seconds.` : 'Too many links were sent in the last hour. Please try again later.', 'warn');
@@ -151,8 +185,8 @@
         say(`Sent. Open the link in the email to ${address} on this device, and the full CV appears here.`, 'ok');
         send.textContent = 'Send again';
       }
-    } catch {
-      say('No connection. Please try again.', 'warn');
+    } catch (e) {
+      say(e.message === 'Failed to fetch' || !e.message ? 'No connection. Please try again.' : e.message, 'warn');
     }
     send.disabled = false;
   });
@@ -172,7 +206,10 @@
     try {
       const { url, anon } = await config();
       if (!guest) {
-        const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: '{}' });
+        const check = await human();
+        say('Checking…');
+        const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: JSON.stringify(check) });
+        if (await captchaFailed(r)) throw new Error('The human check didn\'t go through. Please try again.');
         if (!r.ok) throw new Error(r.status === 429 ? 'Too many tries from this network. Please try again later.' : 'Passcodes aren\'t available right now.');
         guest = session(await r.json());
       }
