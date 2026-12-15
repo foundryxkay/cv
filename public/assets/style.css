@@ -127,6 +127,10 @@ blockquote { margin: 0 0 32px; padding-left: 18px; border-left: 3px solid var(--
 .j-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: clamp(12px, 2.5vh, 24px); }
 .j-top h2 { margin: 0; }
 #jPlay { gap: 8px; cursor: pointer; font: inherit; font-weight: 700; flex: none; }
+/* bottom centre of the Journey screen, level with the pager; out of the way while the tour's own controls show there */
+.js #jPlay { position: fixed; z-index: 5; left: 50%; translate: -50% 0; bottom: calc(clamp(14px, 3vh, 28px) + 6px);
+  background: rgba(15, 22, 38, .92); backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
+body:has(#tourCtl:not([hidden])) #jPlay { visibility: hidden; }
 .jrows { list-style: none; margin: 0; padding: 0 0 0 34px; position: relative; display: grid; gap: 10px; }
 .jrows::before { content: ""; position: absolute; left: 11px; top: 24px; bottom: 24px; width: 2px; transform-origin: bottom;
   background: linear-gradient(var(--accent-2), var(--border)); }
@@ -252,11 +256,13 @@ footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px
 .js #tour { font-size: .8rem; padding-left: 12px; }
 #tour svg { width: 28px; height: 28px; flex: none; }
 #tour:hover, #tour:focus-visible { animation: none !important; box-shadow: 0 0 22px rgba(79, 157, 255, .5); }
-.tour-ctl { position: fixed; z-index: 61; left: clamp(16px, 3vw, 40px); bottom: clamp(20px, 3.4vh, 34px); display: flex; align-items: center; gap: 10px; } /* above link previews (.pv, 60), which the tour shows */
-.tour-pause { position: relative; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 0; cursor: pointer;
-  background: rgba(15, 22, 38, .92); color: var(--text); backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
+.tour-ctl { position: fixed; z-index: 61; left: 50%; translate: -50% 0; bottom: clamp(20px, 3.4vh, 34px); display: flex; align-items: center; gap: 10px; } /* above link previews (.pv, 60), which the tour shows */
+.tour-pause { display: inline-flex; align-items: center; gap: 4px; height: 48px; padding: 0 18px 0 0; border-radius: 999px; border: 0; cursor: pointer;
+  background: rgba(15, 22, 38, .92); color: var(--text); font: inherit; font-size: .88rem; font-weight: 600; backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
+.tour-pause .dial { position: relative; width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+.tour-label { min-width: 4.2em; text-align: left; }
 .tour-pause:hover { color: var(--accent-2); }
-.tour-pause .ring { position: absolute; inset: 0; rotate: -90deg; }
+.tour-pause .ring { position: absolute; inset: 0; width: 100%; height: 100%; rotate: -90deg; }
 .tour-pause circle { fill: none; stroke-width: 3; stroke: rgba(124, 212, 255, .2); }
 .tour-pause .ring-fill { stroke: var(--accent-2); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
 .tour-pause .ico-play, .tour-pause.paused .ico-pause { display: none; }
@@ -463,9 +469,10 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .deck { inset: 60px 0 0; }
   .js .screen { padding: 14px 16px 84px; }
   .js h2 { font-size: 1.45rem; }
-  .tour-ctl { left: 50%; translate: -50% 0; bottom: 76px; }
+  .tour-ctl { bottom: 76px; }
   .tour-stop { min-height: 40px; font-size: .8rem; }
-  .tour-pause { width: 42px; height: 42px; }
+  .tour-pause { height: 42px; padding-right: 14px; font-size: .8rem; }
+  .tour-pause .dial { width: 42px; height: 42px; }
   .js .pager { inset: auto 0 0; border-radius: 0; border-width: 1px 0 0; justify-content: space-between; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); }
   /* home */
   .js .hero { grid-template-columns: 1fr; gap: 6px; }
@@ -497,7 +504,7 @@ dialog.intro::backdrop { background: var(--bg); }
   .js .checks li { padding: 6px 10px; margin: 5px 0; }
   /* journey: a row's columns one at a time behind tabs */
   .js .j-top { margin-bottom: 10px; }
-  .js #jPlay { min-height: 40px; padding: 0 12px; }
+  .js #jPlay { min-height: 40px; padding: 0 12px; bottom: 76px; } /* above the pager bar */
   .js .jrows { padding-left: 22px; gap: 6px; }
   .js .jrows::before { left: 6px; }
   .js .jrow::before { left: -21px; top: 20px; width: 10px; height: 10px; }

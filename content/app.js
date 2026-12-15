@@ -512,7 +512,7 @@ if (document.getElementById('jrows')) {
   const setPaused = v => {
     paused = v;
     pauseBtn.classList.toggle('paused', v);
-    pauseBtn.setAttribute('aria-label', v ? 'Resume the tour' : 'Pause the tour');
+    pauseBtn.querySelector('.tour-label').textContent = v ? 'Resume' : 'Pause';
   };
   // after the tour every section shows; 'paced' stays until the next visit so the open role doesn't replay its fade-in
   const unpace = () => list.querySelectorAll('.col').forEach(c => c.classList.add('shown'));
