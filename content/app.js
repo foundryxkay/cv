@@ -67,6 +67,11 @@ const go = (i, plain) => {
 const goTo = (id, plain) => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i, plain); };
 const step = d => go(at + d);
 const onStep = {}; // screen id -> handler for scroll/swipe/arrow steps; returns true when it used the step itself (Journey opens rows)
+// Reading pace for every timed pause (values card, tour): 240 words a minute, the average adult silent reading speed for
+// non-fiction (Brysbaert 2019), plus `lead` to find where the text starts
+const WPM = 240;
+const wordsIn = el => (el?.textContent.trim().split(/\s+/).filter(Boolean).length) || 0;
+const readMs = (words, lead = 1000) => lead + words * 60000 / WPM;
 const preview = {}; // Journey link previews, for the tour: links(el), show(link), hide() (set where the previews are made, below)
 const scrollStep = d => onStep[screens[at].id]?.(d) || step(d);
 screens.forEach(sc => { sc.inert = true; });
@@ -201,6 +206,7 @@ const setFocus = (k, ms) => {
   }
 };
 // where the ring is now: the shared step, and how far each value has floated ahead of it
+const rest = k => Math.max(3000, readMs(wordsIn(oItems[k]), 500)); // the value at the focus place stays this long
 const ringNow = now => {
   if ('n' in st) {
     const dr = DRIFT * Math.min(Math.max((now - st.t0) / PAUSE, 0), 1);
@@ -218,7 +224,7 @@ const ring = now => {
   if (screens[at].id !== 'home') return;
   ringRaf = requestAnimationFrame(ring);
   if (heldAt) return; // paused while the pointer is on a value
-  if ('n' in st && now >= st.until) moveTo(st.n + 1, now, PAUSE);
+  if ('n' in st && now >= st.until) moveTo(st.n + 1, now, rest(focusAt(st.n + 1)));
   let { base, offs, done } = ringNow(now);
   if (done) { st = { n: st.to, t0: now, until: now + st.hold }; ({ base, offs } = ringNow(now)); }
   const W = photo.offsetWidth, H = photo.offsetHeight, r = photo.getBoundingClientRect(), o = orbit.getBoundingClientRect();
@@ -249,14 +255,14 @@ oChips.forEach((li, j) => {
     release();
     const now = performance.now();
     ringT0 = Math.min(ringT0, now);
-    if ('n' in st && focusAt(st.n) === j) { st.until = now + HOLD; return; }
+    if ('n' in st && focusAt(st.n) === j) { st.until = now + Math.max(HOLD, rest(j)); return; }
     const { base } = ringNow(now);
     let to = Math.floor(base) + 1;
     while (focusAt(to) !== j) to++;
-    moveTo(to, now, HOLD);
+    moveTo(to, now, Math.max(HOLD, rest(j)));
   });
 });
-oCard.addEventListener('click', () => { if ('n' in st && focus >= 0) st.until = performance.now() + HOLD; });
+oCard.addEventListener('click', () => { if ('n' in st && focus >= 0) st.until = performance.now() + Math.max(HOLD, rest(focus)); });
 onEnter.home = () => {
   if (!reduce && !counted) document.querySelectorAll('[data-count]').forEach(countUp);
   counted = true;
@@ -268,7 +274,7 @@ onEnter.home = () => {
   widths = oChips.map(li => li.firstElementChild.offsetWidth);
   heldAt = 0;
   ringT0 = performance.now() + 1400; // first value opens once they have all appeared
-  st = { n: 0, t0: ringT0, until: ringT0 + PAUSE };
+  st = { n: 0, t0: ringT0, until: ringT0 + rest(0) };
   ring(performance.now());
 };
 addEventListener('resize', () => { widths = oChips.map(li => li.firstElementChild.offsetWidth); });
@@ -469,43 +475,51 @@ if (document.getElementById('jrows')) {
   const tall = (sc = screens[at]) => sc.scrollHeight - sc.clientHeight > 2;
   const SCROLL = 2500;
   const toBottom = () => (tall() ? glideTo(screens[at], screens[at].scrollHeight, SCROLL) : null);
-  const readTime = row => Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
-  const words = el => el.textContent.split(/\s+/).length;
-  const PREVIEW = 2800; // each link's preview: fades in, stays, fades out, then a short gap
-  const previewTime = row => preview.links(row).length * PREVIEW;
+  // an opened role: its title line, then each section (Strategic leadership, ...) and each link's preview, at reading pace
+  const headTime = row => readMs(wordsIn(row.querySelector('.jr-head')), 300);
+  const colTime = c => readMs(wordsIn(c), 500);
+  const pvTime = a => readMs(preview.words(a), 600) + 600; // fade in, read the site and headline, fade out
+  const readTime = row => [...row.querySelectorAll('.col')].reduce((t, c) => t + colTime(c) + preview.links(c).reduce((u, a) => u + pvTime(a), 0), 0);
   const readRow = async row => { // bring the opened role to the top, then show its sections one by one, scrolling each into view
     const sc = screens[at], v = () => sc.getBoundingClientRect();
-    const read = readTime(row), cols = [...row.querySelectorAll('.col')];
+    const cols = [...row.querySelectorAll('.col')];
     // scroll until el fits above the pager (100px), but never past its top
     const into = el => { const b = el.getBoundingClientRect(), over = b.bottom - (v().bottom - 100); return over > 0 ? glideTo(sc, sc.scrollTop + Math.min(over, b.top - v().top - 8), 600) : null; };
     await glideTo(sc, sc.scrollTop + row.getBoundingClientRect().top - v().top - 8, 700);
-    // its sections (Strategic leadership, Solution execution, Business impact) appear one by one, each given its share of the time by length,
+    // its sections (Strategic leadership, Solution execution, Business impact) appear one by one, each for as long as it takes to read,
     // then each of the section's links shows its preview in turn
-    const total = cols.reduce((t, c) => t + words(c), 0) || 1;
     for (const c of cols) {
       c.classList.add('shown');
       await into(c);
-      await nap(read * words(c) / total);
-      for (const a of preview.links(c)) { await into(a); preview.show(a); await nap(PREVIEW - 600); preview.hide(); await nap(600); }
+      await nap(colTime(c));
+      for (const a of preview.links(c)) { await into(a); preview.show(a); await nap(pvTime(a) - 600); preview.hide(); await nap(600); }
     }
   };
   // each screen: how long it takes (for the ring) and what it does
   const PHOTOS = 1200 + document.querySelectorAll('#gallery .g').length * 900 + 800; // the photo strip's fade-in and pan (Moments, below)
+  // a screen read top to bottom: time to read its words; a screen taller than the window gets 60% of it, scrolls, then the rest
+  const page = (lead, min = 0) => {
+    const read = sc => readMs(wordsIn(sc.querySelector('.wrap')), lead), first = sc => (tall(sc) ? read(sc) * .6 : read(sc));
+    return {
+      len: sc => Math.max(min, first(sc)) + (tall(sc) ? SCROLL + read(sc) - first(sc) : 0),
+      run: async sc => { await nap(Math.max(min, first(sc))); if (tall(sc)) { await toBottom(); await nap(read(sc) - first(sc)); } },
+    };
+  };
   const plays = {
-    home: { len: () => 2500, run: () => nap(2500) },
-    about: { len: sc => PHOTOS + (tall(sc) ? SCROLL : 0) + 1500, run: async () => { await nap(PHOTOS); await toBottom(); await nap(1500); } },
+    home: { len: () => readMs(wordsIn(document.querySelector('.stats'))), run: () => nap(readMs(wordsIn(document.querySelector('.stats')))) }, // the highlights
+    about: page(2000, PHOTOS), // its words start appearing after 1.6s (style.css .w)
     journey: {
-      len: () => 5500 + rows.reduce((t, r) => t + 1700 + readTime(r) + previewTime(r), 0),
+      len: () => 5500 + rows.reduce((t, r) => t + 700 + headTime(r) + readTime(r), 0),
       run: async () => {
         await nap(5500); // the rows land and each highlight glows
         list.querySelectorAll('.col.shown').forEach(c => c.classList.remove('shown'));
         list.classList.add('paced'); // sections wait for readRow to show them (style.css)
-        for (const r of rows) { if (!r.classList.contains('open')) toggle(r, true); await nap(1000); await readRow(r); }
+        for (const r of rows) { if (!r.classList.contains('open')) toggle(r, true); await nap(headTime(r)); await readRow(r); }
         unpace();
       },
     },
-    skills: { len: sc => 4500 + (tall(sc) ? SCROLL : 0) + 3000, run: async () => { await nap(4500); await toBottom(); await nap(3000); } },
-    contact: { len: sc => 1500 + (tall(sc) ? SCROLL : 0) + 2000, run: async () => { await nap(1500); await toBottom(); await nap(2000); } },
+    skills: page(1000),
+    contact: page(1000),
   };
   const INPUTS = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
   const onInput = e => { if (!e.target.closest?.('#tourCtl')) stopTour(); }; // the tour's own buttons don't end it
@@ -542,7 +556,7 @@ if (document.getElementById('jrows')) {
         go(i);
         const play = plays[screens[i].id];
         pageT0 = clock; pageLen = play.len(screens[i]); // go() may swap screens a frame later, so measure the screen itself
-        await play.run();
+        await play.run(screens[i]);
       }
     } catch { /* stopped by the visitor */ }
     if (run === touring) stopTour();
@@ -643,6 +657,7 @@ if (document.getElementById('jrows')) {
   preview.links = el => [...el.querySelectorAll('a[href^="http"]')].filter(a => PV[a.getAttribute('href')]);
   preview.show = a => show(a, true);
   preview.hide = () => hide(true);
+  preview.words = a => { const d = PV[a.getAttribute('href')]; return wordsIn({ textContent: `${d.site} ${d.title}` }); };
   document.querySelectorAll('.jr-body a[href^="http"]').forEach(a => {
     if (!PV[a.getAttribute('href')]) return;
     if (hover) {
