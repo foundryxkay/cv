@@ -736,3 +736,8 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .invite .btn { gap: 8px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; }
 .invite-msg { margin: 8px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .invite-msg:empty { display: none; }
+
+/* a self sign-in waiting for its 15 minutes or Kay's approval: About, Journey and Skills are cards with the wait (api/content.js) */
+.wait-screen { min-height: 60vh; display: grid; place-content: center; gap: 12px; text-align: center; }
+.wait-note { margin: 0 auto; max-width: 32rem; color: var(--muted); }
+.wait-cta { color: var(--accent-2); font-weight: 600; font-size: .95rem; font-variant-numeric: tabular-nums; }

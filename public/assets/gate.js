@@ -96,6 +96,7 @@
       document.querySelector(`[data-slot="${part.dataset.part}"]`)?.replaceWith(document.adoptNode(part)));
     window.CV = {
       asset: f => data.assets[f],
+      access: data.access, // how much this visitor may see (api/content.js); approved visitors can send invites
       // for the activity log (content/app.js): the Supabase project and a current session token, refreshed when near expiry
       db: async () => {
         let t = load();
@@ -108,7 +109,37 @@
     const app = document.createElement('script');
     app.textContent = data.app;
     document.body.append(app);
+    if (data.access && data.access.level !== 'full') wait(data.access);
     return 'ok';
+  }
+
+  // Home and Contact only, for now: show why on the cut pages, and ask every 15 seconds (and when the countdown ends)
+  // whether the rest is open, which happens 15 minutes after the first sign-in or as soon as Kay approves
+  function wait(a) {
+    const notes = () => document.querySelectorAll('.wait-note');
+    const show = () => {
+      const left = a.level === 'preview' ? Math.max(0, Math.ceil((Date.parse(a.unlock_at) - Date.now()) / 1000)) : 0;
+      const text = a.level === 'preview' ? `The full CV opens in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}, or as soon as Kay approves your access.`
+        : a.level === 'ended' ? 'Your access to the full CV has ended. Kay can extend it.'
+        : 'The rest of the CV opens once Kay approves your access.';
+      notes().forEach(n => { n.textContent = text; });
+      return left;
+    };
+    let asking = false;
+    const ask = async () => {
+      if (asking) return;
+      asking = true;
+      try {
+        const { token } = await window.CV.db();
+        const r = await fetch('/api/content?check', { headers: { authorization: `Bearer ${token}` } });
+        if (r.ok) a = (await r.json()).access || a;
+        if (a.level === 'full') return location.reload(); // the reload is part of this visit, so it doesn't use one up
+      } catch { /* try again next time */ }
+      asking = false;
+    };
+    setInterval(() => { if (show() === 0 && a.level === 'preview') ask(); }, 1000);
+    setInterval(ask, 15000);
+    show();
   }
 
   // Back from the email link: Supabase puts the new session (or why it failed) in the address's #fragment

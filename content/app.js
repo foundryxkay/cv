@@ -274,7 +274,9 @@ onEnter.home = () => {
 addEventListener('resize', () => { widths = oChips.map(li => li.firstElementChild.offsetWidth); });
 
 // About: wrap each word in a span (keeping <strong> and the list) so the words morph in one after another (style.css .w)
-{
+// This block and the Intro, Journey, preview and Moments blocks below run only when their part came with the page:
+// a self sign-in waiting for Kay's approval gets Home and Contact only (api/content.js).
+if (!document.querySelector('.s-about.s-wait')) {
   let n = 0;
   const walk = el => [...el.childNodes].forEach(node => {
     if (node.nodeType === 1) return walk(node);
@@ -317,7 +319,7 @@ box.addEventListener('keydown', e => {
 
 // Intro player: plays each .scene in turn with its recorded line (content/audio/intro-N.mp3, via CV.asset) and caption.
 // A scene moves on when its audio ends; if the audio can't load, a timer from the caption's word count takes over.
-{
+if (document.getElementById('intro')) {
   const intro = document.getElementById('intro');
   const scenes = [...intro.querySelectorAll('.scene')];
   const cap = intro.querySelector('.cap');
@@ -394,7 +396,7 @@ box.addEventListener('keydown', e => {
 
 // Journey rows: a row opens (morphing in place) to show that role's highlights; one open at a time.
 // Rows land on each visit: the rail grows from 2008 upward. Play runs just this screen's part of the tour (below).
-{
+if (document.getElementById('jrows')) {
   const list = document.getElementById('jrows');
   const rows = [...list.querySelectorAll('.jrow:not(.early)')];
   const root = document.documentElement;
@@ -557,7 +559,7 @@ box.addEventListener('keydown', e => {
 
 // Journey link previews: hovering a link in an opened role (or tapping it, on touch screens) grows a preview card out of the link:
 // the article's picture and headline, or the video, which plays right in the card. Tapping the link again, or "Open", goes to it.
-{
+if (document.getElementById('jrows')) {
   const fb = (path, kind) => `https://www.facebook.com/plugins/${kind}.php?href=${encodeURIComponent('https://www.facebook.com/' + path)}&show_text=${kind === 'post'}&width=${kind === 'post' ? 360 : 560}`;
   const PV = { // keyed by the link's href, exactly as written in index.html
     'https://trendgrnd.com/foundryx-inks-mou-with-coohom-and-homag-for-malaysias-first-end-to-end-digital-ecosystem-for-home-and-living-industry/':
@@ -656,7 +658,7 @@ box.addEventListener('keydown', e => {
 }
 
 // Moments (the strip under Personal insights): each visit fades in one photo every 0.9s, once the words have begun, while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
-{
+if (document.getElementById('gallery')) {
   const gal = document.getElementById('gallery');
   const items = [...gal.children];
   const STEP = 900;
@@ -725,10 +727,10 @@ addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(f
 document.fonts.ready.then(fitScreens);
 fitScreens();
 
-// Invite (Contact): a visitor who signed in with email or Google makes a one-use link for someone else, valid 7 days
-// (README: create_invite). Passcode guests don't get the button.
+// Invite (Contact): a visitor Kay has approved (or Kay) makes a one-use link for someone else, valid 7 days
+// (README: create_invite). Passcode guests and visitors still waiting for approval don't get the button.
 CV.db?.().then(db => {
-  if (!db || JSON.parse(atob(db.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).is_anonymous) return;
+  if (!db || !CV.access?.approved) return;
   const box = document.getElementById('invite'), btn = document.getElementById('inviteBtn'), out = document.getElementById('inviteMsg');
   box.hidden = false;
   // the owner (README: is_owner) also gets Admin and Heatmap buttons in the top bar
@@ -743,7 +745,8 @@ CV.db?.().then(db => {
         method: 'POST', body: '{}', headers: { apikey: d.anon, authorization: `Bearer ${d.token}`, 'content-type': 'application/json' },
       });
       const code = r.ok ? await r.json() : null;
-      if (!code) throw new Error(r.status === 400 ? 'You\'ve made the most invites for today. Please try again tomorrow.' : 'Couldn\'t make an invite just now.');
+      if (!code) throw new Error(r.status !== 400 ? 'Couldn\'t make an invite just now.'
+        : /not approved/.test(await r.text()) ? 'Invites open once Kay has approved your access.' : 'You\'ve made the most invites for today. Please try again tomorrow.');
       const url = `${location.origin}${location.pathname}#invite=${code}`;
       const text = 'Here is Kay Choon Yip\'s CV. The link opens it once, within 7 days.';
       if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Kay Choon Yip — CV', text, url }).catch(() => {}); out.textContent = `Invite link: ${url}`; }

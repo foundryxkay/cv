@@ -98,6 +98,32 @@
   });
   resetForm();
   loadCodes();
+  // self sign-ins (README: cv_access): who is waiting, and Approve / Extend (30 visits over 15 days from now)
+  const loadAccess = async () => {
+    const people = await rest('cv_access?select=*&order=first_at.desc').catch(() => null);
+    if (!people?.length) return;
+    $('access').hidden = false;
+    const t = $('accessList'); t.replaceChildren();
+    const hr = t.createTHead().insertRow();
+    ['Email', 'First sign-in', 'Visits', 'Until', '', ''].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    const tb = t.createTBody(), now = Date.now();
+    people.forEach(a => {
+      const tr = tb.insertRow(), ok = a.approved_at && a.uses <= a.max_uses && Date.parse(a.expires_at) > now;
+      const state = a.approved_at ? (ok ? 'approved' : 'ended') : a.uses > a.max_uses ? 'waiting' : Date.parse(a.first_at) + 15 * 6e4 > now ? 'counting down' : 'first visit';
+      [a.email, new Date(a.first_at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), `${a.uses} / ${a.max_uses}`, a.expires_at ? day(a.expires_at) : ''].forEach(v => { tr.insertCell().textContent = v ?? ''; });
+      tr.insertCell().append(Object.assign(document.createElement('span'), { className: ok ? 'tag new' : 'tag off', textContent: state }));
+      const b = Object.assign(document.createElement('button'), { type: 'button', textContent: a.approved_at ? 'Extend' : 'Approve' });
+      b.title = '30 visits over the next 15 days';
+      b.addEventListener('click', async () => {
+        await rest(`cv_access?user_id=eq.${encodeURIComponent(a.user_id)}`, { method: 'PATCH', body: JSON.stringify({
+          approved_at: new Date().toISOString(), max_uses: 30, uses: 0, expires_at: new Date(Date.now() + 15 * 864e5).toISOString(),
+        }) }).catch(e => alert(`Couldn't approve ${a.email}: ${e.message}`));
+        loadAccess();
+      });
+      tr.insertCell().append(b);
+    });
+  };
+  loadAccess();
   let all;
   try {
     const [visits, views, clicks, redeemed] = await Promise.all([

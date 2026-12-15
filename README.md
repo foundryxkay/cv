@@ -51,6 +51,8 @@ add these environment variables, then deploy:
 | `SUPABASE_URL` | Project URL, e.g. `https://abcd.supabase.co` |
 | `SUPABASE_ANON_KEY` | the anon public key |
 | `ASSET_SECRET` | any long random string, e.g. from `openssl rand -base64 32` |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | the Gmail address and app password that email you about new sign-ins (can be the same as Supabase's SMTP) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API keys → the **secret** / service_role key; lets the email's Approve button work. Never share it. |
 | `CAPTCHA_SITE_KEY` | only if CAPTCHA protection is on in Supabase (below): the provider's **site key** |
 
 Changing `ASSET_SECRET` makes every picture link already handed out stop working.
@@ -62,6 +64,14 @@ email link and passcode sign-in needs a human check, so the page must show one:
    A key starting with `0x` is used as Turnstile; anything else as hCaptcha. It must be the same provider chosen in Supabase.
 
 Google sign-in does not need the check.
+
+## Self sign-ins and approval
+
+Someone who signs in with an email link or Google (other than you) gets **one visit**: Home and Contact at once, and the rest
+of the CV 15 minutes after their first sign-in. A visit ends after 30 minutes without activity. You get an email for each new
+sign-in; its **Approve** button (or Approve on `/admin.html` → Self sign-ins) gives them **30 visits over 15 days**, and their open
+page unlocks within seconds. When those run out, Home and Contact remain until you Extend. Passcode visitors are not affected.
+Only approved visitors can make invite links. Needs `supabase/setup.sql` and the Vercel variables above.
 
 ## Activity log
 
