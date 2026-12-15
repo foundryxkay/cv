@@ -250,7 +250,7 @@ footer { text-align: center; padding: 32px; color: var(--muted); border-top: 1px
 .js #tour { font-size: .8rem; padding-left: 12px; }
 #tour svg { width: 28px; height: 28px; flex: none; }
 #tour:hover, #tour:focus-visible { animation: none !important; box-shadow: 0 0 22px rgba(79, 157, 255, .5); }
-.tour-ctl { position: fixed; z-index: 41; left: clamp(16px, 3vw, 40px); bottom: clamp(20px, 3.4vh, 34px); display: flex; align-items: center; gap: 10px; }
+.tour-ctl { position: fixed; z-index: 61; left: clamp(16px, 3vw, 40px); bottom: clamp(20px, 3.4vh, 34px); display: flex; align-items: center; gap: 10px; } /* above link previews (.pv, 60), which the tour shows */
 .tour-pause { position: relative; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border-radius: 50%; border: 0; cursor: pointer;
   background: rgba(15, 22, 38, .92); color: var(--text); backdrop-filter: blur(10px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
 .tour-pause:hover { color: var(--accent-2); }

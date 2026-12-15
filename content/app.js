@@ -67,6 +67,7 @@ const go = (i, plain) => {
 const goTo = (id, plain) => { const i = screens.findIndex(sc => sc.id === id); if (i >= 0) go(i, plain); };
 const step = d => go(at + d);
 const onStep = {}; // screen id -> handler for scroll/swipe/arrow steps; returns true when it used the step itself (Journey opens rows)
+const preview = {}; // Journey link previews, for the tour: links(el), show(link), hide() (set where the previews are made, below)
 const scrollStep = d => onStep[screens[at].id]?.(d) || step(d);
 screens.forEach(sc => { sc.inert = true; });
 // the browser's own jump-to-anchor (and focus) can still scroll a clipped container: keep the deck and page pinned
@@ -463,16 +464,23 @@ box.addEventListener('keydown', e => {
   const toBottom = () => (tall() ? glideTo(screens[at], screens[at].scrollHeight, SCROLL) : null);
   const readTime = row => Math.min(9000, 3000 + row.textContent.split(/\s+/).length * 30);
   const words = el => el.textContent.split(/\s+/).length;
-  const readRow = async row => { // bring the opened role to the top and, if it's taller than the screen, scroll through it
-    const sc = screens[at], top = () => row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 8;
+  const PREVIEW = 2800; // each link's preview: fades in, stays, fades out, then a short gap
+  const previewTime = row => preview.links(row).length * PREVIEW;
+  const readRow = async row => { // bring the opened role to the top, then show its sections one by one, scrolling each into view
+    const sc = screens[at], v = () => sc.getBoundingClientRect();
     const read = readTime(row), cols = [...row.querySelectorAll('.col')];
-    await glideTo(sc, top(), 700);
-    // its sections (Strategic leadership, Solution execution, Business impact) appear one by one, each given its share of the time by length
+    // scroll until el fits above the pager (100px), but never past its top
+    const into = el => { const b = el.getBoundingClientRect(), over = b.bottom - (v().bottom - 100); return over > 0 ? glideTo(sc, sc.scrollTop + Math.min(over, b.top - v().top - 8), 600) : null; };
+    await glideTo(sc, sc.scrollTop + row.getBoundingClientRect().top - v().top - 8, 700);
+    // its sections (Strategic leadership, Solution execution, Business impact) appear one by one, each given its share of the time by length,
+    // then each of the section's links shows its preview in turn
     const total = cols.reduce((t, c) => t + words(c), 0) || 1;
-    const reveal = async () => { for (const c of cols) { c.classList.add('shown'); await nap(read * words(c) / total); } };
-    const extra = row.getBoundingClientRect().height - (sc.clientHeight - 100); // 100: room for the pager
-    const scroll = async () => { if (extra > 0) { await nap(read * .4); await glideTo(sc, top() + extra, read * .45); } };
-    await Promise.all([reveal(), scroll()]);
+    for (const c of cols) {
+      c.classList.add('shown');
+      await into(c);
+      await nap(read * words(c) / total);
+      for (const a of preview.links(c)) { await into(a); preview.show(a); await nap(PREVIEW - 600); preview.hide(); await nap(600); }
+    }
   };
   // each screen: how long it takes (for the ring) and what it does
   const PHOTOS = 1200 + document.querySelectorAll('#gallery .g').length * 900 + 800; // the photo strip's fade-in and pan (Moments, below)
@@ -480,7 +488,7 @@ box.addEventListener('keydown', e => {
     home: { len: () => 2500, run: () => nap(2500) },
     about: { len: sc => PHOTOS + (tall(sc) ? SCROLL : 0) + 1500, run: async () => { await nap(PHOTOS); await toBottom(); await nap(1500); } },
     journey: {
-      len: () => 5500 + rows.reduce((t, r) => t + 1700 + readTime(r), 0),
+      len: () => 5500 + rows.reduce((t, r) => t + 1700 + readTime(r) + previewTime(r), 0),
       run: async () => {
         await nap(5500); // the rows land and each highlight glows
         list.querySelectorAll('.col.shown').forEach(c => c.classList.remove('shown'));
@@ -505,6 +513,7 @@ box.addEventListener('keydown', e => {
     if (!touring) return;
     touring = 0;
     unpace();
+    preview.hide?.();
     [...waits, ...glides].forEach(w => w.no(new Error('stopped')));
     waits = []; glides = [];
     ctl.hidden = true;
@@ -597,7 +606,7 @@ box.addEventListener('keydown', e => {
     el.addEventListener('pointerleave', () => { if (hover) hideT = setTimeout(hide, 350); });
     return el;
   };
-  const show = a => {
+  const show = (a, fade) => {
     if (link === a) return;
     if (card) card.remove();
     link = a;
@@ -610,15 +619,21 @@ box.addEventListener('keydown', e => {
     const top = below + h <= innerHeight - M ? below : above >= M ? above : Math.max(M, innerHeight - h - M);
     card.style.left = `${left}px`; card.style.top = `${top}px`;
     const c = card;
-    morph(c, r).then(() => c.classList.remove('grow'));
+    if (fade) { c.classList.remove('grow'); c.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 450, easing: 'ease-out' }); }
+    else morph(c, r).then(() => c.classList.remove('grow'));
   };
-  const hide = () => {
+  const hide = fade => {
     if (!card) return;
     const c = card, a = link;
     card = link = null;
+    if (fade) return c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-in' }).finished.then(() => c.remove(), () => c.remove());
     c.classList.add('grow');
     morph(c, a.getBoundingClientRect(), true).then(() => c.remove());
   };
+  // the tour (above) shows each link's preview in turn, fading in and out
+  preview.links = el => [...el.querySelectorAll('a[href^="http"]')].filter(a => PV[a.getAttribute('href')]);
+  preview.show = a => show(a, true);
+  preview.hide = () => hide(true);
   document.querySelectorAll('.jr-body a[href^="http"]').forEach(a => {
     if (!PV[a.getAttribute('href')]) return;
     if (hover) {
@@ -630,7 +645,7 @@ box.addEventListener('keydown', e => {
   addEventListener('pointerdown', e => { if (card && !card.contains(e.target) && e.target !== link) hide(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') hide(); });
   addEventListener('scroll', e => { if (card && !card.contains(e.target)) hide(); }, true); // the link moved away from its preview
-  addEventListener('resize', hide);
+  addEventListener('resize', () => hide());
 }
 
 // Moments (the strip under Personal insights): each visit fades in one photo every 0.9s, once the words have begun, while the strip pans slowly and steadily sideways. Touching or scrolling the collage hands control back to the visitor.
