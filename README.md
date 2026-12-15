@@ -97,8 +97,10 @@ stays unlocked for 14 days, or until the passcode expires, whichever comes first
   Adding one copies its invite link. Each row's note, allowed uses and expiry can be edited in place (Save appears once
   something changes). "Deactivate" ends it now, and anyone who got in with it loses access; a later expiry turns it back on
   (they enter the code again).
-- **Anyone signed in with email or Google** gets "Invite someone to see this CV" on the Contact screen: a one-use link,
-  valid 7 days, up to 5 a day. Their invites appear in your Passcodes list with their email under "Made by".
+- **Share** (top bar, far right) is there for everyone. A visitor you have approved (or you) gets a one-use invite link,
+  valid 7 days, up to 5 a day; their invites appear in your Passcodes list with their email under "Made by". A visitor still
+  waiting for approval gets the plain address, so whoever opens it signs in and waits too. Anyone not signed in with their own
+  email or Google (including passcode visitors) is asked to sign in first.
 - Passcode visitors show in the activity log as "Passcode CODE", which is also what `cv_events.email` holds for them.
 
 Set up once:

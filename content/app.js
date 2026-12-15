@@ -727,33 +727,11 @@ addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(f
 document.fonts.ready.then(fitScreens);
 fitScreens();
 
-// Invite (Contact): a visitor Kay has approved (or Kay) makes a one-use link for someone else, valid 7 days
-// (README: create_invite). Passcode guests and visitors still waiting for approval don't get the button.
+// The owner (README: is_owner) gets Admin and Heatmap buttons in the top bar
 CV.db?.().then(db => {
   if (!db || !CV.access?.approved) return;
-  const box = document.getElementById('invite'), btn = document.getElementById('inviteBtn'), out = document.getElementById('inviteMsg');
-  box.hidden = false;
-  // the owner (README: is_owner) also gets Admin and Heatmap buttons in the top bar
   fetch(`${db.url}/rest/v1/rpc/is_owner`, { method: 'POST', body: '{}', headers: { apikey: db.anon, authorization: `Bearer ${db.token}`, 'content-type': 'application/json' } })
-    .then(r => r.ok && r.json()).then(owner => { document.querySelectorAll('.owner-only').forEach(a => { a.hidden = owner !== true; }); }).catch(() => {});
-  btn.addEventListener('click', async () => {
-    btn.disabled = true;
-    out.textContent = 'Making your link…';
-    try {
-      const d = await CV.db();
-      const r = await fetch(`${d.url}/rest/v1/rpc/create_invite`, {
-        method: 'POST', body: '{}', headers: { apikey: d.anon, authorization: `Bearer ${d.token}`, 'content-type': 'application/json' },
-      });
-      const code = r.ok ? await r.json() : null;
-      if (!code) throw new Error(r.status !== 400 ? 'Couldn\'t make an invite just now.'
-        : /not approved/.test(await r.text()) ? 'Invites open once Kay has approved your access.' : 'You\'ve made the most invites for today. Please try again tomorrow.');
-      const url = `${location.origin}${location.pathname}#invite=${code}`;
-      const text = 'Here is Kay Choon Yip\'s CV. The link opens it once, within 7 days.';
-      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Kay Choon Yip — CV', text, url }).catch(() => {}); out.textContent = `Invite link: ${url}`; }
-      else { await navigator.clipboard.writeText(url).catch(() => {}); out.textContent = `Copied: ${url} (opens once, within 7 days)`; }
-    } catch (e) { out.textContent = e.message; }
-    btn.disabled = false;
-  });
+    .then(r => r.ok && r.json()).then(owner => { document.querySelectorAll('.owner-only').forEach(a => { a.hidden = owner !== true; }); });
 }).catch(() => {});
 
 // ---------- Activity log, for the owner's review (public/admin.html) ----------

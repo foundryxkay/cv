@@ -732,12 +732,25 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .hm-badge b { color: #ff8a5c; margin-right: 6px; }
 
 /* Contact: invite someone (content/app.js) */
-.invite { margin-top: 18px; text-align: center; }
-.invite .btn { gap: 8px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; }
-.invite-msg { margin: 8px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
-.invite-msg:empty { display: none; }
 
 /* a self sign-in waiting for its 15 minutes or Kay's approval: About, Journey and Skills are cards with the wait (api/content.js) */
 .wait-screen { min-height: 60vh; display: grid; place-content: center; gap: 12px; text-align: center; }
 .wait-note { margin: 0 auto; max-width: 32rem; color: var(--muted); }
 .wait-cta { color: var(--accent-2); font-weight: 600; font-size: .95rem; font-variant-numeric: tabular-nums; }
+
+/* Share (top bar, far right) and its note */
+.nav nav { margin-left: auto; }
+.nav .share { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 999px;
+  border: 1px solid var(--border); background: none; color: var(--text); cursor: pointer; transition: border-color .2s, background .2s; }
+.nav .share:hover { border-color: var(--accent); background: var(--surface-2); }
+.nav .share:disabled { opacity: .6; cursor: progress; }
+.share-msg { position: fixed; top: 76px; right: 16px; z-index: 70; margin: 0; max-width: min(360px, calc(100vw - 32px)); padding: 10px 14px;
+  border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: .85rem; overflow-wrap: anywhere;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
+.share-msg[hidden] { display: none; }
+@media (max-width: 760px) {
+  .nav .share { width: 32px; height: 32px; }
+  .nav .share svg { width: 15px; height: 15px; }
+  .nav nav .owner-only[href*="heatmap"] { display: none; } /* tight on phones; the admin page links to it */
+  .share-msg { top: 66px; right: 10px; }
+}

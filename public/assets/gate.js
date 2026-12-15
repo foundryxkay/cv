@@ -170,12 +170,51 @@
 
   // Any click on the locked page asks for an email instead of doing what it would do
   document.addEventListener('click', e => {
-    if (!html.classList.contains('locked') || gate.contains(e.target)) return;
+    if (!html.classList.contains('locked') || gate.contains(e.target) || e.target.closest('#share')) return;
     e.preventDefault();
     e.stopPropagation();
     prompt();
   }, true);
   gate.addEventListener('click', e => { if (e.target === gate) gate.close(); }); // click on the backdrop
+
+  // Share (top bar, for everyone): a visitor signed in with their own email or Google gets a link to pass on: a one-use invite
+  // (README: create_invite) once Kay has approved them, else the plain address, so whoever opens it signs in and waits for approval too.
+  // Not signed in, or in with a passcode: sign in first, so the link comes from their account.
+  const shareBtn = document.getElementById('share'), shareMsg = document.getElementById('shareMsg');
+  let shareTimer;
+  const tell = (text, ms = 8000) => {
+    shareMsg.textContent = text;
+    shareMsg.hidden = false;
+    clearTimeout(shareTimer);
+    if (ms) shareTimer = setTimeout(() => { shareMsg.hidden = true; }, ms);
+  };
+  shareBtn.addEventListener('click', async () => {
+    const s = load(), claims = s?.access_token && JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (!unlocked || !claims || claims.is_anonymous) return prompt('Sign in with your email or Google to get a link to share this CV.');
+    shareBtn.disabled = true;
+    tell('Making your link…', 0);
+    try {
+      let url = `${location.origin}/`, note = 'they sign in to see it';
+      if (window.CV.access?.approved) {
+        const d = await window.CV.db();
+        const r = await fetch(`${d.url}/rest/v1/rpc/create_invite`, {
+          method: 'POST', body: '{}', headers: { apikey: d.anon, authorization: `Bearer ${d.token}`, 'content-type': 'application/json' },
+        });
+        const code = r.ok ? await r.json() : null;
+        if (!code) throw new Error(r.status === 400 ? 'You\'ve made the most invite links for today. Please try again tomorrow.' : 'Couldn\'t make a link just now.');
+        url += `#invite=${code}`;
+        note = 'it opens the full CV once, within 7 days';
+      }
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+        await navigator.share({ title: 'Kay Choon Yip — CV', url }).catch(() => {});
+        tell(`Your link: ${url} (${note})`);
+      } else {
+        await navigator.clipboard.writeText(url).catch(() => {});
+        tell(`Link copied: ${url} (${note})`);
+      }
+    } catch (e) { tell(e.message); }
+    shareBtn.disabled = false;
+  });
   document.getElementById('gateClose').addEventListener('click', () => gate.close());
 
   // Google sign-in through Supabase; it comes back with the session in the #fragment, like the email link
