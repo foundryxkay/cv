@@ -16,19 +16,78 @@
   const me = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email;
   $('who').textContent = `Signed in as ${me}`;
 
-  const get = async q => {
-    const r = await fetch(`${cfg.url}/rest/v1/cv_events?${q}`, { headers: { apikey: cfg.anon, authorization: `Bearer ${s.access_token}` } });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.message || r.status);
+  const rest = async (path, opts = {}) => {
+    const r = await fetch(`${cfg.url}/rest/v1/${path}`, { ...opts, headers: { apikey: cfg.anon, authorization: `Bearer ${s.access_token}`, 'content-type': 'application/json', ...opts.headers } });
+    const text = await r.text(), d = text ? JSON.parse(text) : null; // adding a row answers with an empty body
+    if (!r.ok) throw new Error(d?.message || r.status);
     return d;
   };
+  const get = q => rest(`cv_events?${q}`);
+
+  // Passcodes: make one, copy its link, or end it now (anyone already in through it loses access too)
+  const codeLink = c => `${location.origin}/#invite=${encodeURIComponent(c)}`;
+  const day = d => new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const randomCode = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 32]).join('');
+  const resetForm = () => {
+    $('cCode').value = randomCode();
+    $('cExp').value = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  };
+  const loadCodes = async () => {
+    if (await rest('rpc/is_owner', { method: 'POST', body: '{}' }).catch(() => null) === false) return; // only the owner manages passcodes
+    let codes;
+    try { codes = await rest('cv_codes?select=*&order=created_at.desc'); }
+    catch (e) { $('codes').hidden = false; $('codeForm').hidden = true; return ($('codeMsg').textContent = `Passcodes aren't set up yet (${e.message}). Run the passcode SQL in the README.`); }
+    $('codes').hidden = false;
+    const t = $('codeList'); t.replaceChildren();
+    const hr = t.createTHead().insertRow();
+    ['Code', 'Note', 'Used', 'Expires', 'Made by', '', ''].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    const tb = t.createTBody();
+    codes.forEach(c => {
+      const tr = tb.insertRow(), live = new Date(c.expires_at) > new Date() && c.uses < c.max_uses;
+      [c.code, c.note, `${c.uses} / ${c.max_uses}`, day(c.expires_at), c.created_by].forEach(v => { tr.insertCell().textContent = v ?? ''; });
+      tr.insertCell().append(Object.assign(document.createElement('span'), { className: live ? 'tag new' : 'tag off', textContent: live ? 'active' : new Date(c.expires_at) <= new Date() ? 'expired' : 'used up' }));
+      const act = tr.insertCell();
+      const copy = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copy link' });
+      copy.addEventListener('click', async () => { await navigator.clipboard.writeText(codeLink(c.code)).catch(() => {}); copy.textContent = 'Copied'; });
+      act.append(copy);
+      if (new Date(c.expires_at) > new Date()) {
+        const end = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Expire now' });
+        end.addEventListener('click', async () => {
+          if (!confirm(`End passcode ${c.code} now? Anyone who got in with it loses access too.`)) return;
+          await rest(`cv_codes?code=eq.${encodeURIComponent(c.code)}`, { method: 'PATCH', body: JSON.stringify({ expires_at: new Date().toISOString() }) }).catch(e => alert(e.message));
+          loadCodes();
+        });
+        act.append(' ', end);
+      }
+    });
+  };
+  $('codeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('cCode').value.trim().toUpperCase();
+    try {
+      await rest('cv_codes', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({
+        code, max_uses: +$('cUses').value, expires_at: new Date(`${$('cExp').value}T23:59:59`).toISOString(), note: $('cNote').value.trim() || null,
+      }) });
+      await navigator.clipboard.writeText(codeLink(code)).catch(() => {});
+      $('codeMsg').textContent = `Added ${code}. Its invite link is copied: ${codeLink(code)}`;
+      $('cNote').value = '';
+      resetForm();
+      loadCodes();
+    } catch (err) { $('codeMsg').textContent = /duplicate/.test(err.message) ? 'That code already exists. Pick another.' : `Couldn't add it: ${err.message}`; }
+  });
+  resetForm();
+  loadCodes();
   let all;
   try {
-    const [visits, views, clicks] = await Promise.all([
-      get('select=at,email,signin,method,device,country,city&kind=eq.visit&order=at.desc&limit=5000'),
-      get('select=at,email,screen,ms&kind=eq.view&limit=50000'),
-      get('select=email,screen,target&kind=eq.click&limit=50000'),
+    const [visits, views, clicks, redeemed] = await Promise.all([
+      get('select=at,user_id,email,signin,method,device,country,city&kind=eq.visit&order=at.desc&limit=5000'),
+      get('select=at,user_id,email,screen,ms&kind=eq.view&limit=50000'),
+      get('select=user_id,email,screen,target&kind=eq.click&limit=50000'),
+      rest('cv_redemptions?select=user_id,code').catch(() => []), // passcodes may not be set up yet
     ]);
+    // passcode guests have no email: name them by their passcode
+    const byCode = new Map(redeemed.map(r => [r.user_id, r.code]));
+    [visits, views, clicks].flat().forEach(r => { r.email ||= byCode.has(r.user_id) ? `Passcode ${byCode.get(r.user_id)}` : 'Guest'; });
     all = { visits, views, clicks };
   } catch (e) {
     return msg(`Couldn't read the activity log: ${e.message}. If it says the table doesn't exist, run the SQL in the README.`);
@@ -69,7 +128,7 @@
       const tr = tb.insertRow();
       cell(tr, when(v.at)); cell(tr, v.email);
       cell(tr, '').append(Object.assign(document.createElement('span'), { className: v.signin ? 'tag new' : 'tag', textContent: v.signin ? 'new sign-in' : 'return visit' }));
-      cell(tr, v.method === 'google' ? 'Google' : v.method === 'email' ? 'Email link' : v.method); cell(tr, v.device); cell(tr, [v.city, v.country].filter(Boolean).join(', '));
+      cell(tr, { google: 'Google', email: 'Email link', passcode: 'Passcode' }[v.method] || v.method); cell(tr, v.device); cell(tr, [v.city, v.country].filter(Boolean).join(', '));
     });
 
     const per = Object.keys(SCREENS).map(k => { const vs = views.filter(v => v.screen === k), t = vs.reduce((a, v) => a + v.ms, 0); return [k, t, vs.length ? t / vs.length : 0]; });

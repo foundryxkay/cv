@@ -659,6 +659,21 @@ dialog.intro::backdrop { background: var(--bg); }
 .pv-site { margin: 0 0 2px; font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--accent-2); }
 .pv-title { margin: 0 0 8px; font-size: .9rem; font-weight: 600; line-height: 1.35; color: var(--text); }
 .pv-open { font-size: .82rem; font-weight: 700; }
+/* the tour's previews: half the size and see-through, while their link glows (script.js preview.show) */
+.pv.auto { width: min(180px, calc(50vw - 12px)); border-radius: 10px; opacity: .82; pointer-events: none;
+  background: rgba(10, 15, 28, .55); backdrop-filter: blur(6px); box-shadow: 0 0 18px rgba(79, 157, 255, .35); }
+.pv.auto .pv-body { padding: 6px 8px 7px; }
+.pv.auto .pv-site { font-size: .55rem; }
+.pv.auto .pv-title { margin: 0; font-size: .68rem; line-height: 1.3; }
+.pv.auto .pv-open { display: none; }
+.pv.auto .pv-play { width: 30px; height: 30px; }
+.pv.auto .pv-play svg { width: 14px; height: 14px; }
+.pv.auto .pv-media.tall { aspect-ratio: 16 / 10; }
+.jr-body a.pv-on { color: #fff; border-radius: 4px; background: rgba(124, 212, 255, .16); text-decoration-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(124, 212, 255, .16), 0 0 14px rgba(124, 212, 255, .55); text-shadow: 0 0 10px var(--accent-2);
+  animation: pv-link 1.4s ease-in-out infinite; }
+@keyframes pv-link { 50% { box-shadow: 0 0 0 3px rgba(124, 212, 255, .25), 0 0 24px rgba(124, 212, 255, .85); } }
+@media (prefers-reduced-motion: reduce) { .jr-body a.pv-on { animation: pv-link 1.4s ease-in-out infinite !important; } }
 .pv > * { transition: opacity .25s .2s; }
 .pv.grow > * { opacity: 0; transition: none; }
 
@@ -686,6 +701,11 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .gate-row input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(79, 157, 255, .3); }
 .gate-row .btn { cursor: pointer; font: inherit; font-weight: 700; }
 .gate-row .btn:disabled { opacity: .6; cursor: progress; transform: none; }
+.gate-code { margin-top: 14px; }
+.gate-code summary { cursor: pointer; color: var(--accent-2); font-size: .9rem; font-weight: 600; width: max-content; }
+.gate-code .gate-row { margin-top: 10px; }
+.gate-code input { text-transform: uppercase; letter-spacing: .08em; }
+.gate-code input::placeholder { text-transform: none; letter-spacing: 0; }
 .gate-fine { margin: 12px 0 0; font-size: .8rem; color: var(--muted); }
 .gate-x { position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: none;
   color: var(--muted); font-size: 1.1rem; cursor: pointer; }
@@ -709,3 +729,9 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .hm-badge { position: fixed; z-index: 70; top: 76px; left: 50%; translate: -50% 0; max-width: calc(100vw - 24px); padding: 8px 16px; border-radius: 999px;
   background: rgba(10, 15, 28, .95); border: 1px solid #ff6a3d; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hm-badge b { color: #ff8a5c; margin-right: 6px; }
+
+/* Contact: invite someone (content/app.js) */
+.invite { margin-top: 18px; text-align: center; }
+.invite .btn { gap: 8px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; }
+.invite-msg { margin: 8px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.invite-msg:empty { display: none; }

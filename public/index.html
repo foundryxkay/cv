@@ -90,6 +90,14 @@
       <input id="gateEmail" name="email" type="email" required autocomplete="email" inputmode="email" placeholder="you@company.com">
       <button class="btn" type="submit" id="gateSend">Send link</button>
     </div>
+    <details class="gate-code" id="gateCode">
+      <summary>I have a passcode or invite</summary>
+      <div class="gate-row">
+        <label class="sr" for="gateCodeIn">Passcode</label>
+        <input id="gateCodeIn" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Passcode">
+        <button class="btn" type="button" id="gateCodeGo">Enter</button>
+      </div>
+    </details>
     <p class="gate-fine">Your email is used only to give you access. Visits and clicks are recorded so I can see what's useful.</p>
   </form>
 </dialog>

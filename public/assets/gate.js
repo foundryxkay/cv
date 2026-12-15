@@ -1,5 +1,5 @@
-// The lock. Only the hero is in this page; the rest of the CV is fetched from /api/content once a visitor has
-// opened an email sign-in link (Supabase Auth) on this device in the last 14 days. Until then the placeholders
+// The lock. Only the hero is in this page; the rest of the CV is fetched from /api/content once a visitor has signed in
+// on this device in the last 14 days (Supabase Auth): with an email link, Google, or a passcode / invite link. Until then the placeholders
 // stay as scrambled, blurred text, so there is nothing to uncover by editing the page.
 (() => {
   const KEY = 'cv-session';
@@ -10,7 +10,8 @@
   const send = document.getElementById('gateSend');
   const msg = document.getElementById('gateMsg');
   const INTRO = msg.textContent;
-  let cfg, unlocked = false;
+  const codeBox = document.getElementById('gateCode'), codeIn = document.getElementById('gateCodeIn'), codeGo = document.getElementById('gateCodeGo');
+  let cfg, unlocked = false, guest = null; // guest: a passcode try's guest session, kept for further tries on this page
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
   const save = s => localStorage.setItem(KEY, JSON.stringify(s));
@@ -92,8 +93,16 @@
 
   async function start() {
     const linkError = fromLink();
+    const invite = new URLSearchParams(location.hash.slice(1)).get('invite'); // an invite link: #invite=CODE
+    if (invite) history.replaceState(null, '', location.pathname);
     const result = await unlock().catch(() => 'signin');
-    if (result === 'expired') prompt('Your 14 days of access on this device are up. Please sign in again.', 'warn');
+    if (invite && result !== 'ok') { // already in? then the invite is left unused
+      prompt('Opening your invite…');
+      codeBox.open = true;
+      codeIn.value = invite;
+      return redeem();
+    }
+    if (result === 'expired') prompt('Your access on this device has ended. Please sign in again.', 'warn');
     else if (result === 'error') prompt('You\'re signed in, but the CV couldn\'t load just now. Please reload the page in a moment.', 'warn');
     else if (linkError) prompt(linkError, 'warn');
   }
@@ -147,6 +156,45 @@
     }
     send.disabled = false;
   });
+
+  // Passcode: a guest session (Supabase anonymous sign-in) trades the code for access (README: redeem_code)
+  const CODE_SAYS = {
+    invalid: 'That passcode isn\'t right. Check it and try again.',
+    'used up': 'That passcode has already been used as many times as it allows.',
+    expired: 'That passcode has expired.',
+    'too many': 'Too many wrong tries. Please wait an hour and try again.',
+  };
+  async function redeem() {
+    const code = codeIn.value.trim();
+    if (!code) return codeIn.focus();
+    codeGo.disabled = true;
+    say('Checking…');
+    try {
+      const { url, anon } = await config();
+      if (!guest) {
+        const r = await fetch(`${url}/auth/v1/signup`, { method: 'POST', headers: { apikey: anon, 'content-type': 'application/json' }, body: '{}' });
+        if (!r.ok) throw new Error(r.status === 429 ? 'Too many tries from this network. Please try again later.' : 'Passcodes aren\'t available right now.');
+        guest = session(await r.json());
+      }
+      const r = await fetch(`${url}/rest/v1/rpc/redeem_code`, {
+        method: 'POST', body: JSON.stringify({ p_code: code }),
+        headers: { apikey: anon, authorization: `Bearer ${guest.access_token}`, 'content-type': 'application/json' },
+      });
+      const said = r.ok ? await r.json() : 'error';
+      if (said !== 'ok') throw new Error(CODE_SAYS[said] || 'That didn\'t go through. Please try again.');
+      save(guest);
+      guest = null;
+      const result = await unlock();
+      if (result !== 'ok') throw new Error('That passcode worked, but the CV couldn\'t load just now. Please reload the page.');
+    } catch (e) {
+      say(e.message === 'Failed to fetch' ? 'No connection. Please try again.' : e.message, 'warn');
+      codeIn.focus();
+    }
+    codeGo.disabled = false;
+  }
+  codeGo.addEventListener('click', redeem);
+  codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); redeem(); } }); // not the email form's submit
+  codeBox.addEventListener('toggle', () => { if (codeBox.open) codeIn.focus(); });
 
   // Opening the link in a new tab unlocks this one too; opening it in this tab may only change the #fragment
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) unlock().catch(() => {}); });

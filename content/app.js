@@ -173,15 +173,17 @@ const along = (s, k, p, W, H) => { // p of the way from place s to the next
 };
 // grow `el` out of the box `r` (a DOMRect), or with `back` shrink it into it; used by the values card and the Journey link previews
 const MORPH = 420;
-const morph = (el, r, back) => {
+const morph = (el, r, back, ms) => { // ms: a longer, gliding morph (the values card travelling with its value)
+  el.getAnimations().forEach(a => { if (!(a instanceof CSSAnimation || a instanceof CSSTransition)) a.finish(); }); // measure the box, not a morph just ending
   const b = el.getBoundingClientRect(), z = b.width / el.offsetWidth || 1; // z: the screen's fit zoom
   if (!b.width || !r.width) return Promise.resolve();
   const small = { transform: `translate(${(r.left - b.left) / z}px, ${(r.top - b.top) / z}px) scale(${r.width / b.width}, ${r.height / b.height})`, borderRadius: '16px' };
   const big = { transform: 'none', borderRadius: getComputedStyle(el).borderRadius };
-  return el.animate(back ? [big, small] : [small, big], { duration: MORPH, easing: 'cubic-bezier(.2, .8, .2, 1)' }).finished.catch(() => {});
+  return el.animate(back ? [big, small] : [small, big], { duration: ms || MORPH, easing: ms ? 'ease-in-out' : 'cubic-bezier(.2, .8, .2, 1)' }).finished.catch(() => {});
 };
-// the value in focus grows out of its chip into the card on the photo, and shrinks back into the chip before moving on
-const setFocus = k => {
+// the value in focus grows out of its chip into the card on the photo, and shrinks back into the chip before moving on;
+// ms: grow over that long, while the value is still travelling to the focus place
+const setFocus = (k, ms) => {
   if (k === focus) return;
   const was = focus;
   focus = k;
@@ -190,7 +192,7 @@ const setFocus = k => {
     const from = oChips[k].firstElementChild.getBoundingClientRect();
     oChips.forEach((c, j) => c.classList.toggle('on', j === k));
     oCard.classList.add('show');
-    morph(oCard, from);
+    morph(oCard, from, false, ms);
   } else if (was >= 0) {
     morph(oCard, oChips[was].firstElementChild.getBoundingClientRect(), true).then(() => {
       if (focus < 0) oCard.classList.remove('show');
@@ -229,7 +231,10 @@ const ring = now => {
     y += Math.sin(now / 600 + k * 1.7) * 2.5; // floating
     li.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   });
-  setFocus('n' in st && now >= ringT0 ? focusAt(st.n) : -1);
+  // resting: the value at the focus place is open. Moving: once the last card has shrunk away, the value coming round
+  // grows into the card as it travels, landing as the move ends
+  const coming = 'n' in st ? focusAt(st.n) : now >= st.t0 - 34 ? focusAt(st.to) : -1; // 34ms: no bare frame between shrink and grow
+  setFocus(now >= ringT0 ? coming : -1, 'n' in st ? 0 : st.t0 + st.dur - now);
 };
 const release = () => { // un-freeze after a hover: every clock moves on by the time spent held
   if (!heldAt) return;
@@ -612,6 +617,7 @@ box.addEventListener('keydown', e => {
     link = a;
     card = build(a, PV[a.getAttribute('href')]);
     card.classList.add('grow');
+    if (fade) { card.classList.add('auto'); a.classList.add('pv-on'); } // the tour's preview: small and see-through, its link glowing
     document.body.append(card);
     const r = a.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight, M = 12;
     const left = Math.max(M, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - M));
@@ -619,14 +625,15 @@ box.addEventListener('keydown', e => {
     const top = below + h <= innerHeight - M ? below : above >= M ? above : Math.max(M, innerHeight - h - M);
     card.style.left = `${left}px`; card.style.top = `${top}px`;
     const c = card;
-    if (fade) { c.classList.remove('grow'); c.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }], { duration: 450, easing: 'ease-out' }); }
+    if (fade) { c.classList.remove('grow'); c.animate([{ opacity: 0, translate: '0 8px' }, { opacity: getComputedStyle(c).opacity, translate: '0 0' }], { duration: 450, easing: 'ease-out' }); }
     else morph(c, r).then(() => c.classList.remove('grow'));
   };
   const hide = fade => {
     if (!card) return;
     const c = card, a = link;
     card = link = null;
-    if (fade) return c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, easing: 'ease-in' }).finished.then(() => c.remove(), () => c.remove());
+    a.classList.remove('pv-on');
+    if (fade) return c.animate([{ opacity: getComputedStyle(c).opacity }, { opacity: 0 }], { duration: 400, easing: 'ease-in' }).finished.then(() => c.remove(), () => c.remove());
     c.classList.add('grow');
     morph(c, a.getBoundingClientRect(), true).then(() => c.remove());
   };
@@ -717,6 +724,31 @@ let fitWait = 0;
 addEventListener('resize', () => { clearTimeout(fitWait); fitWait = setTimeout(fitScreens, 150); });
 document.fonts.ready.then(fitScreens);
 fitScreens();
+
+// Invite (Contact): a visitor who signed in with email or Google makes a one-use link for someone else, valid 7 days
+// (README: create_invite). Passcode guests don't get the button.
+CV.db?.().then(db => {
+  if (!db || JSON.parse(atob(db.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).is_anonymous) return;
+  const box = document.getElementById('invite'), btn = document.getElementById('inviteBtn'), out = document.getElementById('inviteMsg');
+  box.hidden = false;
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    out.textContent = 'Making your link…';
+    try {
+      const d = await CV.db();
+      const r = await fetch(`${d.url}/rest/v1/rpc/create_invite`, {
+        method: 'POST', body: '{}', headers: { apikey: d.anon, authorization: `Bearer ${d.token}`, 'content-type': 'application/json' },
+      });
+      const code = r.ok ? await r.json() : null;
+      if (!code) throw new Error(r.status === 400 ? 'You\'ve made the most invites for today. Please try again tomorrow.' : 'Couldn\'t make an invite just now.');
+      const url = `${location.origin}${location.pathname}#invite=${code}`;
+      const text = 'Here is Kay Choon Yip\'s CV. The link opens it once, within 7 days.';
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ title: 'Kay Choon Yip — CV', text, url }).catch(() => {}); out.textContent = `Invite link: ${url}`; }
+      else { await navigator.clipboard.writeText(url).catch(() => {}); out.textContent = `Copied: ${url} (opens once, within 7 days)`; }
+    } catch (e) { out.textContent = e.message; }
+    btn.disabled = false;
+  });
+}).catch(() => {});
 
 // ---------- Activity log, for the owner's review (public/admin.html) ----------
 // Time on each screen and where people click, saved in Supabase (cv_events) every 15 s and when the page is hidden.

@@ -29,6 +29,16 @@
   .note { color: var(--muted); }
   .tag { padding: 2px 8px; border-radius: 999px; font-size: .78rem; background: var(--surface-2); }
   .tag.new { background: rgba(126, 226, 168, .15); color: #7ee2a8; }
+  .tag.off { background: rgba(255, 196, 107, .12); color: #ffc46b; }
+  .code-form { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: end; margin-bottom: 8px; }
+  .code-form label { display: grid; gap: 4px; color: var(--muted); font-size: .82rem; }
+  .code-form label.wide { flex: 1; min-width: 200px; }
+  .code-form input { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+  .code-form #cCode { text-transform: uppercase; letter-spacing: .06em; width: 12em; }
+  .code-form #cUses { width: 6em; }
+  .code-form .btn, .admin td button { cursor: pointer; font: inherit; font-weight: 700; }
+  .admin td button { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: none; color: var(--accent-2); font-size: .8rem; }
+  .admin td button:hover { border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -40,6 +50,18 @@
     <a class="btn btn-sm" href="./?heatmap">Open click heatmap</a>
   </div>
   <p class="note" id="msg" hidden></p>
+  <section id="codes" hidden>
+    <h2>Passcodes</h2>
+    <form class="code-form" id="codeForm">
+      <label>Code<input id="cCode" required maxlength="40" autocomplete="off" spellcheck="false"></label>
+      <label>Can be used<input id="cUses" type="number" min="1" max="100000" value="10" required> times</label>
+      <label>Expires<input id="cExp" type="date" required></label>
+      <label class="wide">Note (who it's for)<input id="cNote" maxlength="120"></label>
+      <button class="btn btn-sm" type="submit">Add passcode</button>
+    </form>
+    <p class="note" id="codeMsg" aria-live="polite"></p>
+    <div class="tbl"><table id="codeList"></table></div>
+  </section>
   <div id="out" hidden>
     <div class="tiles" id="tiles"></div>
     <h2>People</h2>

@@ -87,6 +87,101 @@ create policy "owner reads" on public.cv_events for select to authenticated
 
 Deleting a user in Supabase also deletes their activity.
 
+## Passcodes and invites
+
+Besides the email link and Google, a visitor can enter a **passcode**, or open an **invite link** (`/#invite=CODE`),
+which fills it in for them. A passcode works a set number of times until its expiry date; each device that uses it
+stays unlocked for 14 days, or until the passcode expires, whichever comes first.
+
+- **You** (the owner email) make passcodes on `/admin.html` → Passcodes: code, how many times, expiry, a note.
+  Adding one copies its invite link. "Expire now" ends it, and anyone who got in with it loses access.
+- **Anyone signed in with email or Google** gets "Invite someone to see this CV" on the Contact screen: a one-use link,
+  valid 7 days, up to 5 a day. Their invites appear in your Passcodes list with their email under "Made by".
+- Passcode visitors show in the activity log as "Passcode CODE".
+
+Set up once:
+1. Supabase → Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**
+   (a passcode visitor gets a guest session, which only works once it has traded a valid passcode).
+2. Supabase → SQL Editor → New query, paste this and Run (after the activity log SQL above). The owner email is in `is_owner`.
+
+```sql
+create or replace function public.is_owner() returns boolean language sql stable
+  as $$ select coalesce(auth.jwt() ->> 'email', '') = 'kay@foundryx.my' $$;
+
+create table public.cv_codes (
+  code text primary key check (code = upper(code) and length(code) between 4 and 40),
+  max_uses integer not null default 1 check (max_uses > 0),
+  uses integer not null default 0,
+  expires_at timestamptz not null,
+  note text,
+  created_by text not null default (auth.jwt() ->> 'email'),
+  created_at timestamptz not null default now()
+);
+alter table public.cv_codes enable row level security;
+create policy "owner manages codes" on public.cv_codes for all to authenticated
+  using (public.is_owner()) with check (public.is_owner());
+
+create table public.cv_redemptions (
+  user_id uuid primary key references auth.users on delete cascade,
+  code text not null references public.cv_codes on delete cascade,
+  at timestamptz not null default now()
+);
+alter table public.cv_redemptions enable row level security;
+create policy "owner reads redemptions" on public.cv_redemptions for select to authenticated using (public.is_owner());
+
+create table public.cv_code_tries (user_id uuid not null, at timestamptz not null default now());
+alter table public.cv_code_tries enable row level security; -- no policies: only the functions below use it
+
+-- a guest trades a passcode for access: 'ok', 'invalid', 'used up', 'expired' or 'too many' (10 wrong tries an hour)
+create or replace function public.redeem_code(p_code text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c cv_codes;
+begin
+  if auth.uid() is null then return 'invalid'; end if;
+  if (select count(*) from cv_code_tries where user_id = auth.uid() and at > now() - interval '1 hour') >= 10 then return 'too many'; end if;
+  select * into c from cv_codes where code = upper(trim(p_code)) for update;
+  if not found then insert into cv_code_tries (user_id) values (auth.uid()); return 'invalid'; end if;
+  if c.expires_at <= now() then return 'expired'; end if;
+  if exists (select 1 from cv_redemptions where user_id = auth.uid()) then return 'ok'; end if;
+  if c.uses >= c.max_uses then return 'used up'; end if;
+  update cv_codes set uses = uses + 1 where code = c.code;
+  insert into cv_redemptions (user_id, code) values (auth.uid(), c.code);
+  return 'ok';
+end $$;
+
+-- asked by the site for a guest: 'ok', 'expired' (its passcode has expired) or 'none'
+create or replace function public.code_access() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select case when c.expires_at > now() then 'ok' else 'expired' end
+    from cv_redemptions r join cv_codes c using (code) where r.user_id = auth.uid()), 'none')
+$$;
+
+-- a visitor signed in with email or Google makes a one-use invite, valid 7 days (5 a day; no limit for the owner)
+create or replace function public.create_invite() returns text
+language plpgsql security definer set search_path = public as $$
+declare me text := auth.jwt() ->> 'email'; k text;
+begin
+  if coalesce(me, '') = '' or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then return null; end if;
+  if not is_owner() and (select count(*) from cv_codes where created_by = me and created_at > now() - interval '1 day') >= 5 then
+    raise exception 'invite limit reached';
+  end if;
+  k := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10));
+  insert into cv_codes (code, max_uses, expires_at, note, created_by) values (k, 1, now() + interval '7 days', 'invite', me);
+  return k;
+end $$;
+
+revoke execute on function public.redeem_code(text), public.code_access(), public.create_invite() from public, anon;
+grant execute on function public.redeem_code(text), public.code_access(), public.create_invite() to authenticated;
+
+-- guests have no email: let the activity log take their rows, and let only the owner read it
+alter table public.cv_events alter column email drop not null;
+drop policy "add own events" on public.cv_events;
+create policy "add own events" on public.cv_events for insert to authenticated
+  with check (user_id = auth.uid() and email is not distinct from auth.jwt() ->> 'email');
+drop policy "owner reads" on public.cv_events;
+create policy "owner reads" on public.cv_events for select to authenticated using (public.is_owner());
+```
+
 ## Edit
 
 Text is in `content/cv.html` (and the hero in `public/index.html`); interactions in `content/app.js`.

@@ -15,14 +15,21 @@ export const config = () => ({ url: env('SUPABASE_URL'), anon: env('SUPABASE_ANO
 export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'private, no-store' } });
 
-// Who is asking. status: 200 for a valid Supabase session whose sign-in (email link or Google) was under 14 days ago,
-// 403 when that sign-in is older (the visitor verifies again), 401 for anything else.
+// Who is asking. status: 200 for a valid Supabase session whose sign-in (email link, Google or passcode) was under 14 days ago,
+// 403 when that sign-in is older, or its passcode has since expired (the visitor signs in again), 401 for anything else.
 export async function visitor(request) {
   const token = (request.headers.get('authorization') || '').match(/^Bearer (\S+)$/)?.[1];
   if (!token) return { status: 401 };
   const { url, anon } = config();
   const r = await fetch(`${url}/auth/v1/user`, { headers: { authorization: `Bearer ${token}`, apikey: anon } }); // Supabase checks signature and expiry
   if (!r.ok) return { status: 401 };
+  if ((await r.json()).is_anonymous) { // a passcode visitor: a guest session that traded a passcode (README: redeem_code)
+    const a = await fetch(`${url}/rest/v1/rpc/code_access`, {
+      method: 'POST', body: '{}', headers: { authorization: `Bearer ${token}`, apikey: anon, 'content-type': 'application/json' },
+    });
+    const access = a.ok ? await a.json() : 'none';
+    if (access !== 'ok') return { status: access === 'expired' ? 403 : 401 };
+  }
   const claims = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
   // amr: how this session signed in, with the time; it stays the same when the session refreshes, so it marks when the sign-in happened
   const amr = (claims.amr || []).reduce((a, b) => ((b.timestamp || 0) > (a.timestamp || 0) ? b : a), {});
@@ -38,7 +45,7 @@ export async function logVisit(request, v) {
   const row = {
     kind: 'visit',
     signin: v.fresh, // a sign-in in the last 5 minutes, rather than a return visit
-    method: v.method === 'oauth' ? 'google' : v.method === 'otp' ? 'email' : v.method,
+    method: { oauth: 'google', otp: 'email', anonymous: 'passcode' }[v.method] || v.method,
     device: /Mobi|Android|iPhone|iPad/.test(ua) ? 'phone' : 'desktop',
     country: h.get('x-vercel-ip-country'),
     city: h.get('x-vercel-ip-city') && decodeURIComponent(h.get('x-vercel-ip-city')),
