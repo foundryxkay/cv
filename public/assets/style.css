@@ -732,5 +732,7 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 /* Contact: invite someone (content/app.js) */
 .invite { margin-top: 18px; text-align: center; }
 .invite .btn { gap: 8px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; }
+#ownerLinks { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#ownerLinks[hidden] { display: none; }
 .invite-msg { margin: 8px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .invite-msg:empty { display: none; }
