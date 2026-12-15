@@ -590,10 +590,10 @@ if (document.getElementById('jrows')) {
       { img: 'hackathon', site: 'Facebook · Aspen Group', title: 'Smarter Hackathon, officiated by the former Penang Chief Minister', show: fb('aspenredefineliving/photos/a.809453259257884/812104078992802', 'post') },
     'https://www.facebook.com/aspenredefineliving/posts/1210239552512584':
       { img: 'proptech-panel', site: 'Facebook · Aspen Group', title: 'Speaker and industry panelist at Singapore PropTech Asia', show: fb('aspenredefineliving/posts/1210239552512584', 'post') },
-    'https://www.facebook.com/myaspengroup/videos/842383825964827/':
-      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Aspen Group Event Committee video', play: fb('myaspengroup/videos/842383825964827/', 'video') },
-    'https://www.facebook.com/myaspengroup/videos/807844819418728/':
-      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Contribution tribute to Aspen Group', play: fb('myaspengroup/videos/807844819418728/', 'video') },
+    'https://www.facebook.com/reel/842383825964827':
+      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Aspen Group Event Committee video', play: fb('reel/842383825964827', 'video') },
+    'https://www.facebook.com/reel/807844819418728':
+      { glyph: 'Video', site: 'Facebook · Aspen Group', title: 'Contribution tribute to Aspen Group', play: fb('reel/807844819418728', 'video') },
   };
   const hover = matchMedia('(hover: hover)').matches;
   let link = null, card = null, showT = 0, hideT = 0;
