@@ -10,7 +10,7 @@
   const send = document.getElementById('gateSend');
   const msg = document.getElementById('gateMsg');
   const INTRO = msg.textContent;
-  const codeBox = document.getElementById('gateCode'), codeIn = document.getElementById('gateCodeIn'), codeGo = document.getElementById('gateCodeGo');
+  const codeIn = document.getElementById('gateCodeIn'), codeGo = document.getElementById('gateCodeGo');
   let cfg, unlocked = false, guest = null; // guest: a passcode try's guest session, kept for further tries on this page
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
@@ -129,7 +129,6 @@
     const result = await unlock().catch(() => 'signin');
     if (invite && result !== 'ok') { // already in? then the invite is left unused
       prompt('Opening your invite…');
-      codeBox.open = true;
       codeIn.value = invite;
       return redeem();
     }
@@ -231,7 +230,6 @@
   }
   codeGo.addEventListener('click', redeem);
   codeIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); redeem(); } }); // not the email form's submit
-  codeBox.addEventListener('toggle', () => { if (codeBox.open) codeIn.focus(); });
 
   // Opening the link in a new tab unlocks this one too; opening it in this tab may only change the #fragment
   addEventListener('storage', e => { if (e.key === KEY && e.newValue) unlock().catch(() => {}); });

@@ -701,9 +701,6 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 .gate-row input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(79, 157, 255, .3); }
 .gate-row .btn { cursor: pointer; font: inherit; font-weight: 700; }
 .gate-row .btn:disabled { opacity: .6; cursor: progress; transform: none; }
-.gate-code { margin-top: 14px; }
-.gate-code summary { cursor: pointer; color: var(--accent-2); font-size: .9rem; font-weight: 600; width: max-content; }
-.gate-code .gate-row { margin-top: 10px; }
 .gate-code input { text-transform: uppercase; letter-spacing: .08em; }
 .gate-code input::placeholder { text-transform: none; letter-spacing: 0; }
 .gate-check { margin-top: 14px; min-height: 65px; display: flex; justify-content: center; }
