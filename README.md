@@ -84,7 +84,9 @@ which fills it in for them. A passcode works a set number of times until its exp
 stays unlocked for 14 days, or until the passcode expires, whichever comes first.
 
 - **You** (the owner email) make passcodes on `/admin.html` → Passcodes: code, how many times, expiry, a note.
-  Adding one copies its invite link. "Expire now" ends it, and anyone who got in with it loses access.
+  Adding one copies its invite link. Each row's note, allowed uses and expiry can be edited in place (Save appears once
+  something changes). "Deactivate" ends it now, and anyone who got in with it loses access; a later expiry turns it back on
+  (they enter the code again).
 - **Anyone signed in with email or Google** gets "Invite someone to see this CV" on the Contact screen: a one-use link,
   valid 7 days, up to 5 a day. Their invites appear in your Passcodes list with their email under "Made by".
 - Passcode visitors show in the activity log as "Passcode CODE", which is also what `cv_events.email` holds for them.

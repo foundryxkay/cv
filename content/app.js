@@ -731,9 +731,9 @@ CV.db?.().then(db => {
   if (!db || JSON.parse(atob(db.token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).is_anonymous) return;
   const box = document.getElementById('invite'), btn = document.getElementById('inviteBtn'), out = document.getElementById('inviteMsg');
   box.hidden = false;
-  // the owner (README: is_owner) also gets buttons to the admin page and the click heatmap
+  // the owner (README: is_owner) also gets Admin and Heatmap buttons in the top bar
   fetch(`${db.url}/rest/v1/rpc/is_owner`, { method: 'POST', body: '{}', headers: { apikey: db.anon, authorization: `Bearer ${db.token}`, 'content-type': 'application/json' } })
-    .then(r => r.ok && r.json()).then(owner => { document.getElementById('ownerLinks').hidden = owner !== true; }).catch(() => {});
+    .then(r => r.ok && r.json()).then(owner => { document.querySelectorAll('.owner-only').forEach(a => { a.hidden = owner !== true; }); }).catch(() => {});
   btn.addEventListener('click', async () => {
     btn.disabled = true;
     out.textContent = 'Making your link…';

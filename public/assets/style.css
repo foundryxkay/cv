@@ -42,6 +42,8 @@ h2 { font-size: clamp(1.75rem, 3.5vw, 2.5rem); font-weight: 800; letter-spacing:
 .brand span { color: var(--accent); }
 .nav nav { display: flex; gap: 4px; align-items: center; overflow-x: auto; }
 .nav nav a:not(.btn) { color: var(--muted); text-decoration: none; padding: 10px 12px; border-radius: 8px; white-space: nowrap; font-size: .95rem; transition: color .2s, background .2s; }
+.nav nav .owner-only { margin-right: 4px; }
+.nav nav .owner-only[hidden] { display: none; }
 .nav nav a:not(.btn):hover, .nav nav a.active { color: var(--text); background: var(--surface-2); }
 @media (max-width: 760px) {
   .nav nav { gap: 0; }
@@ -732,7 +734,5 @@ dialog.gate { width: min(440px, 92vw); padding: 28px 24px 22px; border-radius: 1
 /* Contact: invite someone (content/app.js) */
 .invite { margin-top: 18px; text-align: center; }
 .invite .btn { gap: 8px; cursor: pointer; font: inherit; font-size: .88rem; font-weight: 600; }
-#ownerLinks { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-#ownerLinks[hidden] { display: none; }
 .invite-msg { margin: 8px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .invite-msg:empty { display: none; }

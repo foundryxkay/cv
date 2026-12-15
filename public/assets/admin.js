@@ -40,25 +40,46 @@
     $('codes').hidden = false;
     const t = $('codeList'); t.replaceChildren();
     const hr = t.createTHead().insertRow();
-    ['Code', 'Note', 'Used', 'Expires', 'Made by', '', ''].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
+    ['Code', 'Note', 'Used / allowed', 'Expires', 'Made by', '', ''].forEach(h => { const th = document.createElement('th'); th.textContent = h; hr.append(th); });
     const tb = t.createTBody();
+    const ymd = d => { const t = new Date(d); return new Date(t - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+    const field = (tr, attrs) => { const i = Object.assign(document.createElement('input'), attrs); tr.insertCell().append(i); return i; };
+    const button = (cell, text, onClick) => { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text }); b.addEventListener('click', onClick); cell.append(b, ' '); return b; };
+    const save = async (c, changes) => {
+      await rest(`cv_codes?code=eq.${encodeURIComponent(c.code)}`, { method: 'PATCH', body: JSON.stringify(changes) }).catch(e => alert(`Couldn't save ${c.code}: ${e.message}`));
+      loadCodes();
+    };
     codes.forEach(c => {
-      const tr = tb.insertRow(), live = new Date(c.expires_at) > new Date() && c.uses < c.max_uses;
-      [c.code, c.note, `${c.uses} / ${c.max_uses}`, day(c.expires_at), c.created_by].forEach(v => { tr.insertCell().textContent = v ?? ''; });
-      tr.insertCell().append(Object.assign(document.createElement('span'), { className: live ? 'tag new' : 'tag off', textContent: live ? 'active' : new Date(c.expires_at) <= new Date() ? 'expired' : 'used up' }));
+      const tr = tb.insertRow(), open = new Date(c.expires_at) > new Date(), live = open && c.uses < c.max_uses;
+      tr.insertCell().textContent = c.code;
+      // note, how many uses and expiry are edited in place; Save appears once something changes
+      const note = field(tr, { value: c.note ?? '', placeholder: 'Note', className: 'ed-note', ariaLabel: `Note for ${c.code}` });
+      const usesCell = tr.insertCell(); usesCell.className = 'ed-uses';
+      const max = Object.assign(document.createElement('input'), { type: 'number', min: Math.max(1, c.uses), value: c.max_uses, ariaLabel: `Most uses for ${c.code}` });
+      usesCell.append(`${c.uses} / `, max);
+      const exp = field(tr, { type: 'date', value: ymd(c.expires_at), ariaLabel: `Expiry for ${c.code}` });
+      tr.insertCell().textContent = c.created_by ?? '';
+      tr.insertCell().append(Object.assign(document.createElement('span'), { className: live ? 'tag new' : 'tag off', textContent: live ? 'active' : open ? 'used up' : 'inactive' }));
       const act = tr.insertCell();
-      const copy = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Copy link' });
-      copy.addEventListener('click', async () => { await navigator.clipboard.writeText(codeLink(c.code)).catch(() => {}); copy.textContent = 'Copied'; });
-      act.append(copy);
-      if (new Date(c.expires_at) > new Date()) {
-        const end = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Expire now' });
-        end.addEventListener('click', async () => {
-          if (!confirm(`End passcode ${c.code} now? Anyone who got in with it loses access too.`)) return;
-          await rest(`cv_codes?code=eq.${encodeURIComponent(c.code)}`, { method: 'PATCH', body: JSON.stringify({ expires_at: new Date().toISOString() }) }).catch(e => alert(e.message));
-          loadCodes();
-        });
-        act.append(' ', end);
-      }
+      const changes = () => {
+        const d = {};
+        if (note.value.trim() !== (c.note ?? '')) d.note = note.value.trim() || null;
+        if (+max.value !== c.max_uses) d.max_uses = +max.value;
+        if (exp.value && exp.value !== ymd(c.expires_at)) d.expires_at = new Date(`${exp.value}T23:59:59`).toISOString();
+        return d;
+      };
+      const ok = button(act, 'Save', () => {
+        const d = changes();
+        if (d.max_uses !== undefined && !(d.max_uses >= Math.max(1, c.uses))) return alert(`Most uses can't be below ${Math.max(1, c.uses)}, the times it's been used.`);
+        save(c, d);
+      });
+      ok.hidden = true;
+      [note, max, exp].forEach(i => i.addEventListener('input', () => { ok.hidden = !Object.keys(changes()).length; }));
+      note.addEventListener('keydown', e => { if (e.key === 'Enter' && !ok.hidden) ok.click(); });
+      const copy = button(act, 'Copy link', async () => { await navigator.clipboard.writeText(codeLink(c.code)).catch(() => {}); copy.textContent = 'Copied'; });
+      if (open) button(act, 'Deactivate', () => {
+        if (confirm(`Deactivate ${c.code} now? Anyone who got in with it loses access too. To turn it back on, set a later expiry date.`)) save(c, { expires_at: new Date().toISOString() });
+      });
     });
   };
   $('codeForm').addEventListener('submit', async e => {
