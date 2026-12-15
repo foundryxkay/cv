@@ -87,7 +87,7 @@ stays unlocked for 14 days, or until the passcode expires, whichever comes first
   Adding one copies its invite link. "Expire now" ends it, and anyone who got in with it loses access.
 - **Anyone signed in with email or Google** gets "Invite someone to see this CV" on the Contact screen: a one-use link,
   valid 7 days, up to 5 a day. Their invites appear in your Passcodes list with their email under "Made by".
-- Passcode visitors show in the activity log as "Passcode CODE".
+- Passcode visitors show in the activity log as "Passcode CODE", which is also what `cv_events.email` holds for them.
 
 Set up once:
 1. Supabase → Authentication → Sign In / Providers → turn on **Allow anonymous sign-ins**

@@ -9,16 +9,16 @@ create table if not exists public.cv_events (
   id bigint generated always as identity primary key,
   at timestamptz not null default now(),
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
-  email text default (auth.jwt() ->> 'email'), -- empty for passcode guests
+  email text, -- the visitor's email, or 'Passcode CODE' for a passcode guest (set by the trigger below)
   kind text not null check (kind in ('visit', 'view', 'click')),
   screen text, x real, y real, target text, ms integer,
   signin boolean, method text, device text, country text, city text, ua text
 );
 alter table public.cv_events alter column email drop not null;
 alter table public.cv_events enable row level security;
+alter table public.cv_events alter column email drop default;
 drop policy if exists "add own events" on public.cv_events;
-create policy "add own events" on public.cv_events for insert to authenticated
-  with check (user_id = auth.uid() and email is not distinct from auth.jwt() ->> 'email');
+create policy "add own events" on public.cv_events for insert to authenticated with check (user_id = auth.uid()); -- email: trigger below
 drop policy if exists "owner reads" on public.cv_events;
 create policy "owner reads" on public.cv_events for select to authenticated using (public.is_owner());
 
@@ -45,6 +45,19 @@ create table if not exists public.cv_redemptions (
 alter table public.cv_redemptions enable row level security;
 drop policy if exists "owner reads redemptions" on public.cv_redemptions;
 create policy "owner reads redemptions" on public.cv_redemptions for select to authenticated using (public.is_owner());
+
+-- each event's email comes from the sign-in, never from the visitor: their email, or the passcode a guest used
+create or replace function public.cv_event_email() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.email := coalesce(nullif(auth.jwt() ->> 'email', ''),
+    (select 'Passcode ' || code from cv_redemptions where user_id = new.user_id));
+  return new;
+end $$;
+drop trigger if exists cv_event_email on public.cv_events;
+create trigger cv_event_email before insert on public.cv_events for each row execute function public.cv_event_email();
+-- name passcode guests in rows recorded before this trigger existed
+update public.cv_events e set email = 'Passcode ' || r.code from public.cv_redemptions r where e.email is null and r.user_id = e.user_id;
 
 create table if not exists public.cv_code_tries (user_id uuid not null, at timestamptz not null default now());
 alter table public.cv_code_tries enable row level security; -- no policies: only the functions below use it
