@@ -249,7 +249,13 @@
         const wait = ((await r.json().catch(() => ({}))).msg || '').match(/(\d+) seconds?/)?.[1];
         say(wait ? `A link was just sent. You can ask for another in ${wait} seconds.` : 'Too many links were sent in the last hour. Please try again later.', 'warn');
       }
-      else if (!r.ok) say('That didn\'t go through. Check the address and try again.', 'warn');
+      else if (!r.ok) { // say why, in Supabase's words when it isn't one we know
+        const why = (b => b.msg || b.error_description || b.message || '')(await r.json().catch(() => ({})));
+        say(/sending|smtp|mail/i.test(why) || r.status >= 500 ? 'The sign-in email couldn\'t be sent just now. Please continue with Google, or try again later.'
+          : /signups? not allowed|signup.*disabled/i.test(why) ? 'New sign-ins by email are turned off at the moment. Please continue with Google.'
+          : /invalid|format/i.test(why) ? 'That email address doesn\'t look right. Please check it and try again.'
+          : `That didn't go through${why ? ` (${why})` : ''}. Please try again.`, 'warn');
+      }
       else {
         say(`Sent. Open the link in the email to ${address} on this device, and the full CV appears here.`, 'ok');
         send.textContent = 'Send again';
